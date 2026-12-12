@@ -2008,5 +2008,31 @@ When N = 1, there are 0 edges, A = B = 1, distA[1] = distB[1] = 0, and every que
       loadPreset(0);
     });
   </script>
+  <!-- Keyboard Shortcut: Ctrl+Enter to Run Audit (Added by 2505572) -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const auditBtn =
+        document.getElementById('run-audit-btn') ||
+        Array.from(document.querySelectorAll('button')).find((b) =>
+          /run.*audit/i.test(b.textContent)
+        );
+
+      if (auditBtn) {
+        auditBtn.title = 'Run Full Audit (Shortcut: Ctrl + Enter)';
+        const hint = document.createElement('span');
+        hint.textContent = 'Ctrl+↵';
+        hint.style.cssText =
+          'margin-left:6px;padding:1px 5px;font-size:10px;border-radius:4px;background:rgba(0,0,0,0.18);font-family:monospace;';
+        auditBtn.appendChild(hint);
+
+        document.addEventListener('keydown', (e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            e.preventDefault();
+            auditBtn.click();
+          }
+        });
+      }
+    });
+  </script>
 </body>
 </html>
