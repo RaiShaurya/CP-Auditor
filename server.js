@@ -6,9 +6,17 @@ const path = require('node:path');
 const KEY = process.env.CP_API_KEY || process.env.GEMINI_API_KEY || '';
 const MODEL = (process.env.CP_MODEL || 'gemini-2.5-flash-lite').replace(/^models\//, '');
 const {spawn} = require('node:child_process');
+const CLOUD = Boolean(process.env.PORT);
+const PORT = Number(process.env.PORT || 8765);
+const PUBLIC_HOST = process.env.RENDER_EXTERNAL_HOSTNAME || process.env.CP_PUBLIC_HOST || '';
+const LOCAL_HOSTS = ['127.0.0.1:8765','localhost:8765'];
+const ALLOWED_ORIGINS = PUBLIC_HOST ? ['https://'+PUBLIC_HOST] : LOCAL_HOSTS.map(h=>'http://'+h);
+let windowStart=Date.now(), requestCount=0;
+const RATE_LIMIT = 30; // Shared demo limit per 10 minutes, resets on restart.
 const URL = 'https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(MODEL)+':generateContent';
 // Use the Windows curl transport that already passed the user's connectivity test.
 function geminiRequest(payload){
+  if(CLOUD) return fetch(URL,{method:'POST',headers:{'x-goog-api-key':KEY,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(65000)}).then(async r=>({status:r.status,body:await r.text()}));
   return new Promise((resolve,reject)=>{
     const child=spawn(process.platform==='win32'?'curl.exe':'curl',['--config','-'],{windowsHide:true});
     let out='',err='';
@@ -30,20 +38,21 @@ function safeError(s){return String(s||'Unknown error').split(KEY).join('[redact
 const json = (res, status, data) => { res.writeHead(status, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}); res.end(JSON.stringify(data)); };
 const server = http.createServer(async (req,res) => {
   const route = req.url.split('?')[0];
-  if (!['127.0.0.1:8765','localhost:8765'].includes(req.headers.host)) return json(res,403,{error:'Invalid host'});
+  if (!CLOUD && !LOCAL_HOSTS.includes(req.headers.host)) return json(res,403,{error:'Invalid host'});
   if (req.method === 'GET') {
     if(route === '/api/status') return json(res,200,{ai:!!(KEY && MODEL)});
     if(route !== '/' && route !== '/index.html') return json(res,404,{error:'Not found'});
     try { const html=fs.readFileSync(path.join(__dirname,'index.html')); res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}); return res.end(html); } catch { return json(res,500,{error:'index.html missing'}); }
   }
   if(req.method !== 'POST' || !['/api/generate','/api/audit'].includes(route)) return json(res,404,{error:'Unknown route'});
-  if(req.headers.origin && !['http://127.0.0.1:8765','http://localhost:8765'].includes(req.headers.origin)) return json(res,403,{error:'Origin not allowed'});
+  if(req.headers.origin && !ALLOWED_ORIGINS.includes(req.headers.origin)) return json(res,403,{error:'Origin not allowed'});
   if(!KEY || !MODEL) return json(res,503,{error:'Set GEMINI_API_KEY and CP_MODEL before starting server.'});
   if(!String(req.headers['content-type']).startsWith('application/json')) return json(res,415,{error:'JSON required'});
   try {
     let size=0; const chunks=[];
     for await(const chunk of req){size+=chunk.length;if(size>200000){return json(res,413,{error:'Request too large'});}chunks.push(chunk);}
     let payload; try{payload=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{return json(res,400,{error:'Invalid JSON'});}
+    if(CLOUD){if(Date.now()-windowStart>=600000){windowStart=Date.now();requestCount=0;}if(requestCount>=RATE_LIMIT)return json(res,429,{error:'Demo AI request limit reached; try again later.'});requestCount++;}
     const config={responseMimeType:'application/json',maxOutputTokens:12000,temperature:0.3};
     if(/^gemini-2\.5-flash/.test(MODEL))config.thinkingConfig={thinkingBudget:0};
     const response=await geminiRequest({systemInstruction:{parts:[{text:route.endsWith('generate')?GENERATE:AUDIT}]},contents:[{role:'user',parts:[{text:JSON.stringify(payload)}]}],generationConfig:config});
@@ -57,4 +66,4 @@ const server = http.createServer(async (req,res) => {
     return json(res,200,result);
   }catch(err){const error='AI request failed: '+safeError(err.message);console.error(error);return json(res,502,{error});}
 });
-server.listen(8765,'127.0.0.1',()=>console.log('Open http://127.0.0.1:8765 | AI '+(KEY&&MODEL?'configured (not yet verified)':'not configured')));
+server.listen(PORT,CLOUD?'0.0.0.0':'127.0.0.1',()=>console.log('Listening on port '+PORT+' | AI '+(KEY&&MODEL?'configured (not yet verified)':'not configured')));
