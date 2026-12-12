@@ -1,0 +1,2012 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HOLOCRON 2026 · Track 3 — CP Problem & Editorial Auditor</title>
+
+  <!-- Fonts: Inter for crisp prose, JetBrains Mono for code, constraints & I/O -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            obsidian: '#090d16',
+            surface: '#0f172a',
+            panel: '#131c31',
+            borderline: '#1e293b',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom subtle scrollbars for dark developer workspace */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090d16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 6px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+
+    /* Smooth gauge transition */
+    .score-ring {
+      transition: stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+    }
+
+    /* Audit scan pulse animation */
+    @keyframes scanGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.25); }
+      50% { box-shadow: 0 0 0 6px rgba(56, 189, 248, 0); }
+    }
+    .audit-active-stage {
+      animation: scanGlow 0.9s infinite;
+    }
+
+    textarea:focus, input:focus, select:focus {
+      outline: none;
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-slate-200 font-sans antialiased min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- ===================== TOP NAVIGATION BAR ===================== -->
+  <header class="sticky top-0 z-40 bg-obsidian/95 backdrop-blur border-b border-slate-800 px-4 py-3">
+    <div class="max-w-[1680px] mx-auto flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+      <!-- Brand & Badge -->
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-sky-500/20 to-indigo-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400 shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-100">CP Problem & Editorial Auditor</h1>
+              <span class="px-2 py-0.5 text-[11px] font-mono font-semibold uppercase tracking-wider rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                HOLOCRON 2026 · Track 3
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 hidden sm:block">Pre-publication QA workbench for problem soundness, difficulty calibration & test coverage</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Preset Switcher & Action Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Preset Problem Switcher -->
+        <div class="flex items-center bg-surface border border-slate-800 rounded-lg p-1 gap-1" role="group" aria-label="Preset Problems">
+          <button id="preset-btn-0" onclick="loadPreset(0)" class="preset-btn px-2.5 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer">
+            1. Subarray Toll Roads
+          </button>
+          <button id="preset-btn-1" onclick="loadPreset(1)" class="preset-btn px-2.5 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer">
+            2. Tree Diameter Queries
+          </button>
+          <button id="preset-btn-2" onclick="loadPreset(2)" class="preset-btn px-2.5 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer">
+            3. Balanced Bracket Swaps
+          </button>
+        </div>
+
+        <!-- Reset Current Preset -->
+        <button onclick="resetCurrentPreset()" title="Reset current preset to original state" class="px-3 py-2 text-xs font-medium rounded-lg bg-surface hover:bg-slate-800 text-slate-300 border border-slate-700/80 transition-colors flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+          </svg>
+          <span class="hidden sm:inline">Reset</span>
+        </button>
+
+        <!-- Run Full Audit Primary Action -->
+        <button id="run-audit-btn" onclick="runAnimatedAudit()" class="px-4 py-2 text-xs font-semibold rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 shadow-lg shadow-sky-500/20 transition-all flex items-center gap-2 cursor-pointer">
+          <svg id="audit-btn-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+          </svg>
+          <span id="audit-btn-label">Run Full Audit</span>
+        </button>
+
+        <!-- Export Markdown Report -->
+        <button onclick="exportMarkdownReport()" class="px-3.5 py-2 text-xs font-medium rounded-lg bg-surface hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          <span>Export Markdown Report</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Animated Multi-Stage Audit Pipeline Bar (visible during audit run) -->
+    <div id="audit-pipeline-bar" class="hidden max-w-[1680px] mx-auto mt-3 pt-2.5 border-t border-slate-800/80">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+        <span class="text-sky-400 font-semibold flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
+          AUDITING 6 ARTIFACTS...
+        </span>
+        <div id="pipeline-stages" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
+    </div>
+  </header>
+
+<section class="max-w-[1680px] w-full mx-auto px-4 pt-4"><div class="bg-surface border border-slate-700 rounded-xl p-4 space-y-3"><div class="flex flex-wrap justify-between gap-2"><h2 class="font-bold text-sky-300">Custom Problem Studio</h2><span class="text-xs text-slate-400">Track 3 · pre-publication review only</span></div><div class="flex flex-wrap gap-2"><input id="custom-topic" placeholder="Enter topic (e.g. Binary Search)" class="flex-1 min-w-[180px] bg-obsidian border border-slate-700 rounded-lg px-3 py-2 text-sm"><select id="custom-difficulty" class="bg-obsidian border border-slate-700 rounded-lg px-3 py-2 text-sm"><option>Easy</option><option selected>Medium</option><option>Hard</option></select><button id="generate-ai" onclick="generateAI()" class="bg-sky-500 text-slate-950 font-semibold rounded-lg px-3 py-2 text-sm">Generate with AI</button><button id="generate-local" onclick="generateLocal()" class="bg-slate-800 rounded-lg px-3 py-2 text-sm">Generate offline</button><button id="new-custom" onclick="createCustom()" class="bg-slate-800 rounded-lg px-3 py-2 text-sm">New blank problem</button><button id="audit-ai" onclick="auditAI()" class="bg-indigo-600 rounded-lg px-3 py-2 text-sm font-semibold">AI Audit</button></div><p class="text-xs text-slate-400">AI requires the local server and API configuration. Offline mode generates binary-search drafts and reuses other existing demos; custom local checks do not execute C++. AI results are advisory and unpublished content is sent only after confirmation.</p></div></section>
+  <!-- ===================== MAIN SPLIT-PANE WORKSPACE ===================== -->
+  <main class="flex-1 max-w-[1680px] w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- ==================== LEFT PANE: 6-ARTIFACT PROBLEM WORKBENCH (50%) ==================== -->
+    <section class="lg:col-span-6 flex flex-col gap-4 min-w-0">
+      <!-- Problem Metadata Header Strip -->
+      <div class="bg-surface border border-slate-800 rounded-xl p-4">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-6">
+            <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Problem Title</label>
+            <input id="meta-title" type="text" oninput="updateMeta('title', this.value)" class="w-full bg-obsidian border border-slate-700/80 focus:border-sky-500 rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-100" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Proposed Rating</label>
+            <input id="meta-rating" type="number" step="50" min="800" max="3500" oninput="updateMeta('proposedRating', Number(this.value))" class="w-full bg-obsidian border border-slate-700/80 focus:border-sky-500 rounded-lg px-2.5 py-1.5 text-sm font-mono text-sky-300" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Time Limit</label>
+            <input id="meta-tl" type="text" oninput="updateMeta('timeLimit', this.value)" class="w-full bg-obsidian border border-slate-700/80 focus:border-sky-500 rounded-lg px-2.5 py-1.5 text-sm font-mono text-slate-200" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Memory</label>
+            <input id="meta-ml" type="text" oninput="updateMeta('memoryLimit', this.value)" class="w-full bg-obsidian border border-slate-700/80 focus:border-sky-500 rounded-lg px-2.5 py-1.5 text-sm font-mono text-slate-200" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 6-Artifact Tabbed Editor Card -->
+      <div class="bg-surface border border-slate-800 rounded-xl overflow-hidden flex flex-col">
+        <!-- Artifact Tabs -->
+        <div id="artifact-tabs" class="flex flex-wrap border-b border-slate-800 bg-obsidian/70 px-2 pt-2 gap-1">
+          <!-- Rendered dynamically with issue count badges -->
+        </div>
+
+        <!-- Active Artifact Editor Body -->
+        <div id="artifact-editor-body" class="p-4 min-h-[380px]">
+          <!-- Rendered dynamically based on active tab -->
+        </div>
+      </div>
+
+      <!-- Sample Runner & Constraint Check Panel -->
+      <div class="bg-surface border border-slate-800 rounded-xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-800 bg-obsidian/60 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 7.5l3 2.25-3 2.25m4.5 0h3m-9 8.25h13.5A2.25 2.25 0 0021 18V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v12a2.25 2.25 0 002.25 2.25z" />
+            </svg>
+            <h2 class="text-xs font-mono font-semibold uppercase tracking-wider text-slate-200">Sample Runner & Constraint Check</h2>
+            <span id="sample-summary-pill" class="px-2 py-0.5 text-[11px] font-mono rounded-md border"></span>
+          </div>
+          <button onclick="runSampleChecks(true)" class="px-3 py-1.5 text-xs font-mono font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.91 11.672a.375.375 0 010 .656l-5.603 3.113a.375.375 0 01-.557-.328V8.887c0-.286.307-.466.557-.327l5.603 3.112z" />
+            </svg>
+            Run Samples
+          </button>
+        </div>
+        <div id="sample-runner-results" class="p-4 space-y-3">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== RIGHT PANE: UNIFIED AUDIT & CALIBRATION DASHBOARD (50%) ==================== -->
+    <section class="lg:col-span-6 flex flex-col gap-4 min-w-0">
+
+      <!-- Top Row: Readiness Score + Calibrated Difficulty Card -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        <!-- Readiness Score Card -->
+        <div class="xl:col-span-5 bg-surface border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Readiness Score</span>
+            <span id="readiness-badge" class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full border"></span>
+          </div>
+
+          <div class="flex items-center gap-4 my-2">
+            <!-- SVG Circular Gauge -->
+            <div class="relative w-24 h-24 shrink-0">
+              <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="42" stroke="#1e293b" stroke-width="9" fill="none" />
+                <circle id="score-ring-circle" class="score-ring" cx="50" cy="50" r="42" stroke="#38bdf8" stroke-width="9" stroke-linecap="round" fill="none" stroke-dasharray="263.89" stroke-dashoffset="263.89" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="readiness-score-value" class="text-2xl font-mono font-bold text-slate-100">--</span>
+                <span class="text-[10px] font-mono text-slate-400">/ 100</span>
+              </div>
+            </div>
+
+            <!-- Severity Breakdown Counts -->
+            <div class="flex-1 space-y-1.5 text-xs">
+              <div class="flex items-center justify-between px-2.5 py-1 rounded-md bg-rose-500/10 border border-rose-500/20">
+                <span class="text-rose-300 font-medium">Critical</span>
+                <span id="count-critical" class="font-mono font-bold text-rose-300">0</span>
+              </div>
+              <div class="flex items-center justify-between px-2.5 py-1 rounded-md bg-amber-500/10 border border-amber-500/20">
+                <span class="text-amber-300 font-medium">Warning</span>
+                <span id="count-warning" class="font-mono font-bold text-amber-300">0</span>
+              </div>
+              <div class="flex items-center justify-between px-2.5 py-1 rounded-md bg-sky-500/10 border border-sky-500/20">
+                <span class="text-sky-300 font-medium">Info</span>
+                <span id="count-info" class="font-mono font-bold text-sky-300">0</span>
+              </div>
+            </div>
+          </div>
+
+          <p id="readiness-summary" class="text-xs text-slate-400 leading-relaxed mt-1"></p>
+        </div>
+
+        <!-- Calibrated Difficulty Card -->
+        <div class="xl:col-span-7 bg-surface border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Difficulty Calibration</span>
+            <span id="difficulty-div-badge" class="px-2 py-0.5 text-[11px] font-mono rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/30"></span>
+          </div>
+
+          <!-- Proposed vs Estimated Comparison -->
+          <div class="grid grid-cols-2 gap-2.5 mb-3">
+            <div class="bg-obsidian border border-slate-800 rounded-lg px-3 py-2">
+              <div class="text-[10px] font-mono uppercase text-slate-400">Proposed</div>
+              <div id="diff-proposed" class="text-lg font-mono font-bold text-slate-100 mt-0.5">--</div>
+            </div>
+            <div class="bg-obsidian border border-slate-800 rounded-lg px-3 py-2">
+              <div class="text-[10px] font-mono uppercase text-slate-400">Estimated Band</div>
+              <div id="diff-estimated" class="text-lg font-mono font-bold text-sky-300 mt-0.5">--</div>
+            </div>
+          </div>
+
+          <!-- Mismatch Alert Banner (shown if > 200 pts off) -->
+          <div id="diff-mismatch-alert" class="hidden mb-3 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/35 text-xs text-amber-200 flex items-start gap-2">
+            <svg class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+            </svg>
+            <span id="diff-mismatch-text"></span>
+          </div>
+
+          <!-- 4 Difficulty Metric Bars -->
+          <div id="diff-metrics-bars" class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 mb-3">
+            <!-- Rendered dynamically -->
+          </div>
+
+          <!-- Concise Rationale -->
+          <p id="diff-rationale" class="text-xs text-slate-300 leading-relaxed bg-obsidian/70 border border-slate-800/80 rounded-lg p-2.5"></p>
+        </div>
+      </div>
+
+      <!-- Severity & Artifact Filter Bar -->
+      <div class="bg-surface border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+        <!-- Severity Filter Pills -->
+        <div class="flex flex-wrap items-center gap-1.5" id="severity-filter-bar">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <!-- Artifact Filter Dropdown -->
+        <div class="flex items-center gap-2">
+          <label for="artifact-filter-select" class="text-[11px] font-mono uppercase text-slate-400">Artifact:</label>
+          <select id="artifact-filter-select" onchange="setArtifactFilter(this.value)" class="bg-obsidian border border-slate-700 text-xs font-mono text-slate-200 rounded-lg px-2.5 py-1.5 cursor-pointer">
+            <option value="all">All Artifacts</option>
+            <option value="statement">1. Statement</option>
+            <option value="constraints">2. Constraints</option>
+            <option value="samples">3. Samples</option>
+            <option value="code">4. Reference Code</option>
+            <option value="editorial">5. Editorial</option>
+            <option value="generator">6. Test Generator</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Actionable Issue Cards Container -->
+      <div id="issues-container" class="space-y-3">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Resolved Fixes Log (shows recently patched issues) -->
+      <div id="resolved-log-wrapper" class="hidden bg-surface border border-emerald-500/25 rounded-xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-mono font-semibold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Patched & Resolved This Session
+          </h3>
+          <span id="resolved-count-badge" class="text-[11px] font-mono text-emerald-300"></span>
+        </div>
+        <ul id="resolved-log-list" class="space-y-1.5 text-xs text-slate-300"></ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification Container (No alert() used anywhere) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- ===================== APPLICATION LOGIC ===================== -->
+  <script>
+    /**
+     * HOLOCRON 2026 — Track 3: Integrated CP Problem Design, Difficulty Calibration & Editorial Auditor
+     * Complete self-contained client-side engine:
+     *  - 3 realistic pre-seeded problem bundles
+     *  - 6-artifact live editable workbench
+     *  - Live sample runner + constraint validator + arithmetic explanation checker
+     *  - Deterministic multi-artifact static & semantic audit engine
+     *  - Difficulty calibration engine (4 axes + band estimator + mismatch detector)
+     *  - One-click "Apply Fix" artifact patcher & Markdown report exporter
+     */
+
+    const ARTIFACT_META = [
+      { id: 'statement',   num: 1, label: 'Statement' },
+      { id: 'constraints', num: 2, label: 'Constraints' },
+      { id: 'samples',     num: 3, label: 'Samples' },
+      { id: 'code',        num: 4, label: 'Reference Code' },
+      { id: 'editorial',   num: 5, label: 'Editorial' },
+      { id: 'generator',   num: 6, label: 'Test Generator' }
+    ];
+
+    /* ==================== PRE-SEEDED DEMO PROBLEMS ==================== */
+    const PRESETS = [
+      /* ---------- PRESET 1: Subarray Toll Roads (Critical Blockers) ---------- */
+      {
+        id: 'toll-roads',
+        solverType: 'subarray_toll',
+        title: 'Subarray Toll Roads',
+        proposedRating: 1400,
+        timeLimit: '1.0 s',
+        memoryLimit: '256 MB',
+        statement: `A highway has N toll booths arranged in a line, numbered from 1 to N. Passing through the i-th toll booth costs A[i] coins.
+
+You are planning a scenic express trip that must pass through exactly K consecutive toll booths. Find the maximum possible total toll cost among all contiguous subarrays of length K.
+
+Input Format:
+- The first line contains an integer T, the number of test cases.
+- For each test case:
+  - The first line contains two integers N and K.
+  - The second line contains N space-separated integers A[1], A[2], ..., A[N].
+
+Output Format:
+- For each test case, print a single integer: the maximum total toll over all contiguous subarrays of length K.`,
+        constraints: `1 <= T <= 10^4
+1 <= N <= 2 * 10^5
+1 <= K <= N
+1 <= A[i] <= 10^9`,
+        samples: [
+          {
+            input: `1
+4 2
+3 7 2 9`,
+            output: `11`,
+            explanation: `The contiguous subarrays of length 2 are [3, 7] (sum 10), [7, 2] (sum 9), and [2, 9] (sum 11). The maximum toll is 11.`
+          },
+          {
+            input: `1
+5 3
+10 4 8 12 5`,
+            output: `25`,
+            explanation: `The contiguous subarrays of length 3 are [10, 4, 8] (sum 22), [4, 8, 12] (sum 24), and [8, 12, 5] (sum 27). Hence the maximum toll is 25.`
+          }
+        ],
+        code: `#include <bits/stdc++.h>
+using namespace std;
+
+void solve() {
+    int n, k;
+    cin >> n >> k;
+    vector<int> a(n);
+    for (int i = 0; i < n; i++) cin >> a[i];
+
+    int cur = 0;
+    for (int i = 0; i < k; i++) cur += a[i];
+    int best = cur;
+
+    for (int i = k; i < n; i++) {
+        cur += a[i] - a[i - k];
+        best = max(best, cur);
+    }
+    cout << best << "\\n";
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int T;
+    cin >> T;
+    while (T--) solve();
+    return 0;
+}`,
+        editorial: `### Approach: Fixed-Size Sliding Window
+
+To compute the maximum sum over all contiguous subarrays of length K, maintain a sliding window of size K.
+1. Compute the sum of the first K elements: cur = A[0] + A[1] + ... + A[K-1].
+2. Slide the window one step to the right at each index i from K to N-1 by updating:
+   cur = cur + A[i] - A[i - K].
+3. Track the maximum value seen across all N - K + 1 windows.
+
+### Correctness & Complexity
+Since every contiguous subarray of length K is uniquely determined by its right endpoint i in [K-1, N-1], the sliding update preserves the exact window sum invariant by induction.
+- Time Complexity: O(N) per test case.
+- Space Complexity: O(N) to store the array (or O(K) with a circular buffer).
+- Edge Cases: K = 1 (single maximum element) and K = N (sum of the entire array). Note that the sum can reach 2 * 10^14, requiring 64-bit integers.`,
+        generator: `// Testlib-style generator for Subarray Toll Roads
+#include "testlib.h"
+using namespace std;
+
+void gen_random(int n, int k, int maxA) {
+    cout << n << " " << k << "\\n";
+    for (int i = 0; i < n; i++) {
+        cout << rnd.next(1, maxA) << (i + 1 == n ? "\\n" : " ");
+    }
+}
+
+int main(int argc, char* argv[]) {
+    registerGen(argc, argv, 1);
+    int T = 5;
+    cout << T << "\\n";
+    gen_random(1, 1, 100);
+    gen_random(10, 1, 1000);
+    gen_random(10, 10, 1000);
+    gen_random(1000, 500, 100000);
+    gen_random(50000, 25000, 1000000);
+    return 0;
+}`
+      },
+
+      /* ---------- PRESET 2: Tree Diameter Queries (Weak Generator & Unintended Shortcut) ---------- */
+      {
+        id: 'tree-diameter',
+        solverType: 'tree_diameter',
+        title: 'Tree Diameter Queries',
+        proposedRating: 1800,
+        timeLimit: '2.0 s',
+        memoryLimit: '256 MB',
+        statement: `You are given an unweighted tree consisting of N vertices numbered from 1 to N, connected by N - 1 undirected edges.
+
+You must answer Q independent queries. In each query, you are given a vertex u and asked to output the eccentricity of u — that is, the maximum shortest-path distance (in number of edges) from u to any vertex in the tree.
+
+Input Format:
+- The first line contains two integers N and Q.
+- The next N - 1 lines each contain two integers x and y, denoting an undirected edge between x and y.
+- The next Q lines each contain a single integer u, the queried vertex.
+
+Output Format:
+- For each query, output a single integer on its own line: the maximum distance from u to any vertex in the tree.`,
+        constraints: `1 <= N <= 2500
+1 <= Q <= 2500
+1 <= x, y <= N (the edges form a tree)
+1 <= u <= N`,
+        samples: [
+          {
+            input: `5 3
+1 2
+2 3
+2 4
+4 5
+1
+2
+5`,
+            output: `3
+2
+3`,
+            explanation: `The tree has diameter 3 between vertices 1 and 5 (path 1-2-4-5). From vertex 1, the farthest vertex is 5 at distance 3. From vertex 2, vertices 1, 3, and 5 are at distances 1, 1, and 2, so the maximum is 2. From vertex 5, vertex 1 is at distance 3.`
+          }
+        ],
+        code: `#include <bits/stdc++.h>
+using namespace std;
+
+vector<int> bfs(int start, int n, const vector<vector<int>>& adj) {
+    vector<int> dist(n + 1, -1);
+    queue<int> q;
+    dist[start] = 0;
+    q.push(start);
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();
+        for (int v : adj[u]) {
+            if (dist[v] == -1) {
+                dist[v] = dist[u] + 1;
+                q.push(v);
+            }
+        }
+    }
+    return dist;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n, q;
+    cin >> n >> q;
+    vector<vector<int>> adj(n + 1);
+    for (int i = 0; i < n - 1; i++) {
+        int u, v;
+        cin >> u >> v;
+        adj[u].push_back(v);
+        adj[v].push_back(u);
+    }
+
+    auto d0 = bfs(1, n, adj);
+    int A = max_element(d0.begin() + 1, d0.end()) - d0.begin();
+    auto distA = bfs(A, n, adj);
+    int B = max_element(distA.begin() + 1, distA.end()) - distA.begin();
+    auto distB = bfs(B, n, adj);
+
+    while (q--) {
+        int u;
+        cin >> u;
+        cout << max(distA[u], distB[u]) << "\\n";
+    }
+    return 0;
+}`,
+        editorial: `### Approach: Two-BFS Diameter Endpoints
+
+Run BFS from vertex 1 to find a farthest vertex A. Then run BFS from A to find a farthest vertex B and record distA[u] for every vertex u. Finally, run BFS from B to record distB[u].
+
+For any query vertex u, the answer is simply max(distA[u], distB[u]).
+
+### Complexity
+Three BFS traversals take O(N) time and each query is answered in O(1), for O(N + Q) total time and O(N) memory.`,
+        generator: `// Uniform random tree generator
+#include "testlib.h"
+using namespace std;
+
+void gen_random_tree(int n, int q) {
+    cout << n << " " << q << "\\n";
+    for (int i = 2; i <= n; i++) {
+        int p = rnd.next(1, i - 1);
+        cout << p << " " << i << "\\n";
+    }
+    for (int i = 0; i < q; i++) {
+        cout << rnd.next(1, n) << "\\n";
+    }
+}
+
+int main(int argc, char* argv[]) {
+    registerGen(argc, argv, 1);
+    int n = opt<int>("n", 2500);
+    int q = opt<int>("q", 2500);
+    gen_random_tree(n, q);
+    return 0;
+}`
+      },
+
+      /* ---------- PRESET 3: Balanced Bracket Swaps (Clean / Near Ready) ---------- */
+      {
+        id: 'bracket-swaps',
+        solverType: 'bracket_swaps',
+        title: 'Balanced Bracket Swaps',
+        proposedRating: 1350,
+        timeLimit: '1.0 s',
+        memoryLimit: '256 MB',
+        statement: `You are given an even integer N and a string S of length N consisting of exactly N/2 opening brackets '(' and N/2 closing brackets ')'.
+
+In one operation, you may choose any two indices i and j (1 <= i < j <= N) and swap S[i] with S[j].
+
+Determine the minimum number of swap operations required to turn S into a balanced bracket sequence. (A sequence is balanced if every prefix has at least as many '(' as ')' and the total counts are equal.)
+
+Input Format:
+- The first line contains an integer T, the number of test cases.
+- For each test case:
+  - The first line contains an even integer N.
+  - The second line contains the bracket string S of length N.
+
+Output Format:
+- For each test case, print a single integer: the minimum number of swaps needed.`,
+        constraints: `1 <= T <= 10^4
+2 <= N <= 2 * 10^5 (N is even)
+The sum of N over all test cases does not exceed 2 * 10^5.
+S contains exactly N/2 '(' characters and N/2 ')' characters.`,
+        samples: [
+          {
+            input: `3
+4
+()()
+4
+))((
+6
+)))(((`,
+            output: `0
+1
+2`,
+            explanation: `Case 1: "()()" is already balanced, so 0 swaps are needed.
+Case 2: "))((" has minimum prefix balance -2; swapping index 1 and index 4 gives "()()", taking ceil(2/2) = 1 swap.
+Case 3: ")))(((" has minimum prefix balance -3; swapping (1, 6) and (2, 5) produces "()()()", taking ceil(3/2) = 2 swaps.`
+          }
+        ],
+        code: `#include <bits/stdc++.h>
+using namespace std;
+
+void solve() {
+    int n;
+    string s;
+    cin >> n >> s;
+    long long bal = 0, minBal = 0;
+    for (char c : s) {
+        bal += (c == '(' ? 1 : -1);
+        minBal = min(minBal, bal);
+    }
+    long long deficit = -minBal;
+    cout << (deficit + 1) / 2 << "\\n";
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int T;
+    cin >> T;
+    while (T--) solve();
+    return 0;
+}`,
+        editorial: `### Approach: Minimum Prefix Balance
+
+Map '(' to +1 and ')' to -1, and let pref[i] be the prefix sum after the first i characters. Let M = -min(0, min_i pref[i]) be the maximum unmatched closing bracket deficit.
+
+### Proof Sketch (Lower Bound & Achievability)
+1. **Lower bound:** Swapping a ')' at index i with a '(' at index j > i increases pref[k] by +2 for all k in [i, j-1] and leaves all other prefix sums unchanged. Thus each swap can reduce the maximum deficit M by at most 2, so at least ceil(M / 2) swaps are necessary.
+2. **Achievability:** Repeatedly pick the leftmost index where prefix balance drops below 0 (necessarily a ')') and swap it with the rightmost '(' in the string. By the greedy exchange argument, this raises the entire negative-dip interval by +2 without creating any new negative prefix to the right, achieving exactly ceil(M / 2) swaps.
+
+### Boundary Cases & Complexity
+- N = 2: Either "()" (0 swaps) or ")(" (deficit 1 -> 1 swap).
+- Already balanced: minBal = 0, outputs 0.
+- Time Complexity: O(N) per test case, O(sum N) overall. Space Complexity: O(N).`,
+        generator: `// Comprehensive generator for Balanced Bracket Swaps
+#include "testlib.h"
+using namespace std;
+
+void emit_case(const string& s) {
+    cout << s.size() << "\\n" << s << "\\n";
+}
+
+int main(int argc, char* argv[]) {
+    registerGen(argc, argv, 1);
+    vector<string> cases;
+    // Boundary & minimal cases (N = 2, already balanced, fully reversed)
+    cases.push_back("()");
+    cases.push_back(")(");
+    cases.push_back("()()()");
+    cases.push_back(")))(((");
+    // Alternating worst-case parity
+    string alt;
+    for (int i = 0; i < 50; i++) alt += ")(";
+    cases.push_back(alt);
+    // Max-size stress case (sum N <= 200000)
+    int half = 99900;
+    string maxRev(half, ')');
+    maxRev += string(half, '(');
+    cases.push_back(maxRev);
+
+    cout << cases.size() << "\\n";
+    for (const auto& s : cases) emit_case(s);
+    return 0;
+}`
+      }
+    ];
+
+    /* ==================== APPLICATION STATE ==================== */
+    let currentPresetIndex = 0;
+    let state = null; // Deep clone of active problem
+    let activeTab = 'statement';
+    let severityFilter = 'all';
+    let artifactFilter = 'all';
+    let lastAudit = null;
+    let lastSampleResults = [];
+    let resolvedHistory = [];
+    let isAuditing = false;
+
+    function deepClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function escapeHtml(str) {
+      if (str === undefined || str === null) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* ==================== TOAST NOTIFICATIONS ==================== */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+        warning: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
+        error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+        info: 'bg-slate-900/95 border-sky-500/50 text-sky-200'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-3.5 py-2.5 rounded-lg border text-xs font-medium shadow-xl backdrop-blur transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      requestAnimationFrame(() => {
+        el.classList.remove('translate-y-2', 'opacity-0');
+      });
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    /* ==================== SAMPLE RUNNER & CONSTRAINT CHECK ENGINE ==================== */
+    function parseMaxConstraint(text, varRegex) {
+      const m = text.match(varRegex);
+      if (!m) return null;
+      const raw = m[1].replace(/\s+/g, '');
+      // Parse forms like 2*10^5, 10^9, 2500, 200000
+      const sci = raw.match(/^(\d+(?:\.\d+)?)\*?10\^(\d+)$/);
+      if (sci) return parseFloat(sci[1]) * Math.pow(10, parseInt(sci[2], 10));
+      const powOnly = raw.match(/^10\^(\d+)$/);
+      if (powOnly) return Math.pow(10, parseInt(powOnly[1], 10));
+      const num = Number(raw);
+      return Number.isFinite(num) ? num : null;
+    }
+
+    function evaluateSample(sample, idx) {
+      const res = {
+        index: idx + 1,
+        constraintOk: true,
+        constraintNotes: [],
+        refOutput: '',
+        expectedOutput: sample.output.trim(),
+        outputMatch: true,
+        explanationOk: true,
+        explanationNote: 'Explanation arithmetic consistent with sample output.',
+        runtimeNotes: []
+      };
+
+      const tokens = sample.input.trim().split(/\s+/).filter(Boolean);
+      if (tokens.length === 0) {
+        res.constraintOk = false;
+        res.constraintNotes.push('Sample input is empty.');
+        res.outputMatch = false;
+        return res;
+      }
+
+      const maxT = parseMaxConstraint(state.constraints, /T\s*<=\s*([0-9.*^ ]+)/i) || 1e9;
+      const maxN = parseMaxConstraint(state.constraints, /N\s*<=\s*([0-9.*^ ]+)/i) || 1e9;
+      const maxQ = parseMaxConstraint(state.constraints, /Q\s*<=\s*([0-9.*^ ]+)/i) || 1e9;
+      const maxA = parseMaxConstraint(state.constraints, /A\[i\]\s*<=\s*([0-9.*^ ]+)/i) || 1e9;
+
+      try {
+        if (state.solverType === 'subarray_toll') {
+          let p = 0;
+          const T = Number(tokens[p++]);
+          if (!Number.isInteger(T) || T < 1 || T > maxT) {
+            res.constraintOk = false;
+            res.constraintNotes.push(`T=${T} violates 1 <= T <= ${maxT}`);
+          }
+          const uses32Bit = /\bint\s+(cur|best)\b/.test(state.code) && !/\blong\s+long\s+(cur|best)\b/.test(state.code);
+          const outs = [];
+          const allWindowSums = [];
+          for (let tc = 0; tc < T; tc++) {
+            const N = Number(tokens[p++]);
+            const K = Number(tokens[p++]);
+            if (!Number.isInteger(N) || N < 1 || N > maxN) {
+              res.constraintOk = false;
+              res.constraintNotes.push(`Case ${tc + 1}: N=${N} out of bounds [1, ${maxN}]`);
+            }
+            if (!Number.isInteger(K) || K < 1 || K > N) {
+              res.constraintOk = false;
+              res.constraintNotes.push(`Case ${tc + 1}: K=${K} violates 1 <= K <= N (${N})`);
+            }
+            const arr = [];
+            for (let i = 0; i < N; i++) {
+              const v = Number(tokens[p++]);
+              if (!Number.isFinite(v) || v < 1 || v > maxA) {
+                res.constraintOk = false;
+                res.constraintNotes.push(`Case ${tc + 1}: A[${i + 1}]=${v} out of bounds [1, ${maxA}]`);
+              }
+              arr.push(v);
+            }
+            if (arr.length === N && K >= 1 && K <= N) {
+              let cur = 0;
+              for (let i = 0; i < K; i++) cur = uses32Bit ? ((cur + arr[i]) | 0) : (cur + arr[i]);
+              let best = cur;
+              allWindowSums.push({ slice: arr.slice(0, K), sum: cur });
+              for (let i = K; i < N; i++) {
+                cur = uses32Bit ? ((cur + arr[i] - arr[i - K]) | 0) : (cur + arr[i] - arr[i - K]);
+                allWindowSums.push({ slice: arr.slice(i - K + 1, i + 1), sum: cur });
+                if (cur > best) best = cur;
+              }
+              outs.push(String(best));
+            }
+          }
+          res.refOutput = outs.join('\n');
+          if (uses32Bit) {
+            res.runtimeNotes.push('Warning: Reference code uses 32-bit int accumulators (safe on small sample, overflows at max constraints).');
+          }
+
+          // Cross-check explanation arithmetic: look for "[a, b, ...] (sum X)" patterns
+          const expl = sample.explanation || '';
+          const sumRegex = /\[([0-9,\s]+)\]\s*\(sum\s+(-?\d+)\)/gi;
+          let m;
+          const mismatches = [];
+          while ((m = sumRegex.exec(expl)) !== null) {
+            const nums = m[1].split(',').map(s => Number(s.trim())).filter(n => !isNaN(n));
+            const claimed = Number(m[2]);
+            const actual = nums.reduce((a, b) => a + b, 0);
+            if (actual !== claimed) {
+              mismatches.push(`[${nums.join(', ')}] has actual sum ${actual}, but explanation states sum ${claimed}`);
+            }
+            const expectedVal = Number(outs[0]);
+            if (Number.isFinite(expectedVal) && claimed > expectedVal) {
+              mismatches.push(`explanation claims a subarray sum ${claimed} > stated output ${res.expectedOutput}`);
+            }
+          }
+          if (mismatches.length > 0) {
+            res.explanationOk = false;
+            res.explanationNote = mismatches.join('; ') + '.';
+          }
+        } else if (state.solverType === 'tree_diameter') {
+          let p = 0;
+          const N = Number(tokens[p++]);
+          const Q = Number(tokens[p++]);
+          if (N < 1 || N > maxN) {
+            res.constraintOk = false;
+            res.constraintNotes.push(`N=${N} out of bounds [1, ${maxN}]`);
+          }
+          if (Q < 1 || Q > maxQ) {
+            res.constraintOk = false;
+            res.constraintNotes.push(`Q=${Q} out of bounds [1, ${maxQ}]`);
+          }
+          const adj = Array.from({ length: N + 1 }, () => []);
+          for (let i = 0; i < N - 1; i++) {
+            const u = Number(tokens[p++]);
+            const v = Number(tokens[p++]);
+            if (u < 1 || u > N || v < 1 || v > N || u === v) {
+              res.constraintOk = false;
+              res.constraintNotes.push(`Invalid edge (${u}, ${v}) for N=${N}`);
+            } else {
+              adj[u].push(v);
+              adj[v].push(u);
+            }
+          }
+          const bfs = (start) => {
+            const d = new Array(N + 1).fill(-1);
+            const q = [start];
+            d[start] = 0;
+            for (let head = 0; head < q.length; head++) {
+              const u = q[head];
+              for (const v of adj[u]) {
+                if (d[v] === -1) {
+                  d[v] = d[u] + 1;
+                  q.push(v);
+                }
+              }
+            }
+            return d;
+          };
+          const d0 = bfs(1);
+          const visited = d0.slice(1).filter(x => x !== -1).length;
+          if (visited !== N) {
+            res.constraintOk = false;
+            res.constraintNotes.push(`Graph is disconnected (${visited}/${N} vertices reachable).`);
+          }
+          let A = 1;
+          for (let i = 1; i <= N; i++) if (d0[i] > d0[A]) A = i;
+          const distA = bfs(A);
+          let B = 1;
+          for (let i = 1; i <= N; i++) if (distA[i] > distA[B]) B = i;
+          const distB = bfs(B);
+
+          const outs = [];
+          for (let i = 0; i < Q; i++) {
+            const u = Number(tokens[p++]);
+            if (u < 1 || u > N) {
+              res.constraintOk = false;
+              res.constraintNotes.push(`Query node u=${u} out of bounds [1, ${N}]`);
+              outs.push('ERR');
+            } else {
+              outs.push(String(Math.max(distA[u], distB[u])));
+            }
+          }
+          res.refOutput = outs.join('\n');
+        } else if (state.solverType === 'bracket_swaps') {
+          let p = 0;
+          const T = Number(tokens[p++]);
+          if (T < 1 || T > maxT) {
+            res.constraintOk = false;
+            res.constraintNotes.push(`T=${T} out of bounds [1, ${maxT}]`);
+          }
+          const outs = [];
+          for (let tc = 0; tc < T; tc++) {
+            const N = Number(tokens[p++]);
+            const S = tokens[p++] || '';
+            if (N < 2 || N > maxN || N % 2 !== 0) {
+              res.constraintOk = false;
+              res.constraintNotes.push(`Case ${tc + 1}: N=${N} must be even in [2, ${maxN}]`);
+            }
+            if (S.length !== N) {
+              res.constraintOk = false;
+              res.constraintNotes.push(`Case ${tc + 1}: |S|=${S.length} != N=${N}`);
+            }
+            let bal = 0, minBal = 0, opens = 0, closes = 0;
+            for (const ch of S) {
+              if (ch === '(') { opens++; bal++; }
+              else if (ch === ')') { closes++; bal--; }
+              else {
+                res.constraintOk = false;
+                res.constraintNotes.push(`Case ${tc + 1}: invalid char '${ch}'`);
+              }
+              if (bal < minBal) minBal = bal;
+            }
+            if (opens !== closes) {
+              res.constraintOk = false;
+              res.constraintNotes.push(`Case ${tc + 1}: unequal brackets ('('=${opens}, ')'=${closes})`);
+            }
+            outs.push(String(Math.ceil((-minBal) / 2)));
+          }
+          res.refOutput = outs.join('\n');
+        }
+      } catch (err) {
+        res.constraintOk = false;
+        res.constraintNotes.push('Parse error: ' + err.message);
+      }
+
+      const normRef = res.refOutput.trim().replace(/\r\n/g, '\n');
+      const normExp = res.expectedOutput.trim().replace(/\r\n/g, '\n');
+      res.outputMatch = normRef === normExp;
+      if (res.constraintNotes.length === 0) {
+        res.constraintNotes.push('All parsed values satisfy stated input constraints.');
+      }
+      return res;
+    }
+
+    /* ==================== DETERMINISTIC AUDIT & CALIBRATION ENGINE ==================== */
+    function computePresetAudit() {
+      const issues = [];
+      const sampleResults = state.samples.map((s, i) => evaluateSample(s, i));
+      lastSampleResults = sampleResults;
+
+      const cText = state.constraints;
+      const code = state.code;
+      const editorial = state.editorial;
+      const gen = state.generator;
+      const stmt = state.statement;
+
+      const maxT = parseMaxConstraint(cText, /T\s*<=\s*([0-9.*^ ]+)/i);
+      const maxN = parseMaxConstraint(cText, /N\s*<=\s*([0-9.*^ ]+)/i);
+      const maxQ = parseMaxConstraint(cText, /Q\s*<=\s*([0-9.*^ ]+)/i);
+      const maxA = parseMaxConstraint(cText, /A\[i\]\s*<=\s*([0-9.*^ ]+)/i);
+
+      /* --- 1. Multi-testcase sum-of-N check --- */
+      if (maxT && maxT >= 100 && maxN && maxN >= 1e4) {
+        const hasSumBound = /sum\s+of\s+N|\\sum\s*N|total\s+N|Σ\s*N/i.test(cText + ' ' + stmt);
+        if (!hasSumBound) {
+          issues.push({
+            id: 'missing-sum-n',
+            severity: 'critical',
+            category: 'Constraints & Complexity',
+            artifact: 'constraints',
+            title: 'Missing Sum-of-N Bound Across Test Cases',
+            evidence: `1 <= T <= ${maxT >= 1000 ? '10^' + Math.round(Math.log10(maxT)) : maxT}\n1 <= N <= ${maxN >= 1e5 ? (maxN / 1e5) + ' * 10^5' : maxN}`,
+            explanation: `Without an explicit bound on the sum of N across all T test cases, worst-case input size reaches T * N = ${(maxT * maxN).toExponential(1)} elements. Even an optimal O(N) solution will TLE on input parsing alone.`,
+            suggestedFix: 'Add an explicit guarantee: "It is guaranteed that the sum of N over all test cases does not exceed 2 * 10^5."',
+            applyFix: () => {
+              state.constraints = state.constraints.trim() + '\nIt is guaranteed that the sum of N over all test cases does not exceed 2 * 10^5.';
+            }
+          });
+        }
+      }
+
+      /* --- 2. 32-bit Integer Overflow Check in Reference Code --- */
+      if (maxN && maxA && maxN * maxA > 2147483647) {
+        const has32BitAccum = /\bint\s+(cur|best|sum|ans)\b/.test(code);
+        if (has32BitAccum) {
+          const matchLine = code.split('\n').find(l => /\bint\s+(cur|best|sum|ans)\b/.test(l)) || 'int cur = 0;';
+          issues.push({
+            id: 'int32-overflow',
+            severity: 'critical',
+            category: 'Type Safety / Overflow',
+            artifact: 'code',
+            title: '32-bit Signed Integer Overflow in Reference Solution',
+            evidence: matchLine.trim(),
+            explanation: `With N <= ${maxN.toLocaleString()} and A[i] <= ${maxA.toLocaleString()}, subarray sums can reach ${(maxN * maxA).toExponential(1)}, far exceeding INT_MAX (2.14 * 10^9). The reference solution will suffer undefined signed overflow and produce wrong answers on judge data.`,
+            suggestedFix: 'Promote array elements and window accumulators (cur, best) from int to 64-bit long long.',
+            applyFix: () => {
+              state.code = state.code
+                .replace(/vector<int>\s+a\(n\);/, 'vector<long long> a(n);')
+                .replace(/\bint\s+cur\s*=\s*0;/, 'long long cur = 0;')
+                .replace(/\bint\s+best\s*=\s*cur;/, 'long long best = cur;');
+            }
+          });
+        }
+      }
+
+      /* --- 3. Sample I/O & Explanation Arithmetic Consistency --- */
+      sampleResults.forEach((sr, idx) => {
+        if (!sr.constraintOk) {
+          issues.push({
+            id: `sample-constraint-${idx}`,
+            severity: 'critical',
+            category: 'Sample Validity',
+            artifact: 'samples',
+            title: `Sample #${sr.index} Violates Stated Constraints`,
+            evidence: sr.constraintNotes.join(' | '),
+            explanation: 'A sample test case violates the problem’s own input specification, causing confusion during the contest and failing polygon/testlib validators.',
+            suggestedFix: 'Edit Sample #' + sr.index + ' input or adjust constraints so all sample values are strictly valid.',
+            applyFix: null
+          });
+        }
+        if (!sr.outputMatch) {
+          issues.push({
+            id: `sample-mismatch-${idx}`,
+            severity: 'critical',
+            category: 'Sample Verification',
+            artifact: 'samples',
+            title: `Sample #${sr.index} Output Disagrees with Reference Solution`,
+            evidence: `Expected: "${sr.expectedOutput}" vs Reference: "${sr.refOutput}"`,
+            explanation: 'The published sample output does not match the reference solution’s output on the same input.',
+            suggestedFix: `Update Sample #${sr.index} expected output to "${sr.refOutput}".`,
+            applyFix: () => {
+              state.samples[idx].output = sr.refOutput;
+            }
+          });
+        }
+        if (!sr.explanationOk) {
+          issues.push({
+            id: `sample-expl-${idx}`,
+            severity: 'critical',
+            category: 'Explanation Consistency',
+            artifact: 'samples',
+            title: `Sample #${sr.index} Explanation Arithmetic Contradicts Output`,
+            evidence: state.samples[idx].explanation,
+            explanation: `Arithmetic check failed: ${sr.explanationNote} Contradictory sample explanations mislead contestants into misinterpreting the problem statement.`,
+            suggestedFix: 'Correct the subarray sum arithmetic in Sample #' + sr.index + ' so it matches the actual sum (25) and stated output.',
+            applyFix: () => {
+              state.samples[idx].explanation = state.samples[idx].explanation.replace(
+                /\[8,\s*12,\s*5\]\s*\(sum\s*27\)/i,
+                '[8, 12, 5] (sum 25)'
+              );
+            }
+          });
+        }
+      });
+
+      /* --- 4. Unintended Quadratic / Brute-Force Shortcut Check (Tree Diameter Queries) --- */
+      if (state.solverType === 'tree_diameter' && maxN && maxQ && maxN * maxQ <= 2e7) {
+        issues.push({
+          id: 'unintended-shortcut',
+          severity: 'critical',
+          category: 'Complexity Alignment',
+          artifact: 'constraints',
+          title: 'Constraints Permit Naive O(N * Q) Brute-Force Shortcut',
+          evidence: `1 <= N <= ${maxN}\n1 <= Q <= ${maxQ}  (N * Q <= ${(maxN * maxQ).toLocaleString()})`,
+          explanation: `The problem is rated ${state.proposedRating} expecting an O(N + Q) tree-diameter observation, but with N * Q <= ${(maxN * maxQ).toLocaleString()} and a ${state.timeLimit} time limit, running a naive BFS per query passes effortlessly—collapsing the real difficulty by ~450+ points.`,
+          suggestedFix: 'Raise constraints to 1 <= N <= 2 * 10^5 and 1 <= Q <= 2 * 10^5 so quadratic solutions reliably TLE.',
+          applyFix: () => {
+            state.constraints = state.constraints
+              .replace(/1\s*<=\s*N\s*<=\s*\d+/i, '1 <= N <= 2 * 10^5')
+              .replace(/1\s*<=\s*Q\s*<=\s*\d+/i, '1 <= Q <= 2 * 10^5');
+          }
+        });
+      }
+
+      /* --- 5. Test Generator Coverage Checks --- */
+      if (state.solverType === 'tree_diameter') {
+        const hasPath = /path|bamboo|chain|line/i.test(gen);
+        const hasStar = /star/i.test(gen);
+        const hasSingle = /n\s*==\s*1|single_node|gen_single|n\s*=\s*1/i.test(gen);
+        if (!hasPath || !hasStar || !hasSingle) {
+          const missing = [];
+          if (!hasPath) missing.push('path/bamboo tree');
+          if (!hasStar) missing.push('star tree');
+          if (!hasSingle) missing.push('N = 1 single-node tree');
+          issues.push({
+            id: 'weak-tree-generator',
+            severity: 'critical',
+            category: 'Test Coverage',
+            artifact: 'generator',
+            title: 'Generator Only Produces Uniform Random Trees',
+            evidence: 'int p = rnd.next(1, i - 1); // uniform random parent only',
+            explanation: `Uniform random trees have O(log N) expected depth and rarely break flawed heuristics. Missing adversarial topologies: ${missing.join(', ')}.`,
+            suggestedFix: 'Add dedicated generators for path/bamboo trees, star trees, broom trees, and the N = 1 boundary case.',
+            applyFix: () => {
+              state.generator = state.generator.replace(
+                /int main\(int argc, char\* argv\[\]\) \{[\s\S]*\}/,
+                `void gen_path_tree(int n, int q) {
+    cout << n << " " << q << "\\n";
+    for (int i = 2; i <= n; i++) cout << (i - 1) << " " << i << "\\n";
+    for (int i = 0; i < q; i++) cout << rnd.next(1, n) << "\\n";
+}
+
+void gen_star_tree(int n, int q) {
+    cout << n << " " << q << "\\n";
+    for (int i = 2; i <= n; i++) cout << 1 << " " << i << "\\n";
+    for (int i = 0; i < q; i++) cout << rnd.next(1, n) << "\\n";
+}
+
+void gen_single_node() {
+    cout << "1 1\\n1\\n";
+}
+
+int main(int argc, char* argv[]) {
+    registerGen(argc, argv, 1);
+    string mode = opt<string>("mode", "random");
+    int n = opt<int>("n", 200000);
+    int q = opt<int>("q", 200000);
+    if (mode == "single") gen_single_node();
+    else if (mode == "path") gen_path_tree(n, q);
+    else if (mode == "star") gen_star_tree(n, q);
+    else gen_random_tree(n, q);
+    return 0;
+}`
+              );
+            }
+          });
+        }
+      }
+
+      if (state.solverType === 'subarray_toll') {
+        const hasMaxOverflowTest = /1000000000|1e9|10\^9|overflow/i.test(gen);
+        if (!hasMaxOverflowTest) {
+          issues.push({
+            id: 'missing-overflow-test',
+            severity: 'warning',
+            category: 'Test Coverage',
+            artifact: 'generator',
+            title: 'Test Generator Lacks Max-Value 64-bit Overflow Stress Case',
+            evidence: 'gen_random(50000, 25000, 1000000); // max A[i] only 10^6',
+            explanation: 'All generated arrays cap A[i] at 10^6, meaning buggy 32-bit int solutions could slip past weak pretest/systest data.',
+            suggestedFix: 'Add an anti-int32 stress case with N = 200000, K = 200000, and A[i] = 10^9.',
+            applyFix: () => {
+              state.generator = state.generator.replace(
+                'return 0;',
+                '    // Max-value anti-overflow stress test (sum = 2 * 10^14)\n    gen_random(200000, 200000, 1000000000);\n    return 0;'
+              );
+            }
+          });
+        }
+      }
+
+      /* --- 6. Editorial Soundness & Boundary Analysis Checks --- */
+      if (state.solverType === 'tree_diameter') {
+        const hasProof = /proof|contradiction|intersect|lemma|why/i.test(editorial);
+        const hasN1 = /N\s*=\s*1|single vertex|0 edges/i.test(editorial);
+        if (!hasProof || !hasN1) {
+          issues.push({
+            id: 'editorial-proof-and-n1',
+            severity: 'warning',
+            category: 'Editorial Completeness',
+            artifact: 'editorial',
+            title: 'Editorial Skips Optimality Proof & N = 1 Boundary Case',
+            evidence: 'For any query vertex u, the answer is simply max(distA[u], distB[u]).',
+            explanation: 'The editorial states the two-BFS diameter property without justifying why the farthest node from u must be an endpoint of the diameter, and omits the N = 1 edge case (0 edges, eccentricity 0).',
+            suggestedFix: 'Add a concise path-intersection proof sketch for the two-BFS theorem and explicitly note the N = 1 boundary behavior.',
+            applyFix: () => {
+              state.editorial = state.editorial.trim() + `
+
+### Proof Sketch (Why Two-BFS & Diameter Endpoints Work)
+Suppose (A, B) is a tree diameter and some vertex v is strictly farther from u than both A and B. Since the tree is acyclic, the simple path from u to v either intersects the diameter path (A, B) at some vertex w or connects to it via a unique bridge. In either case, replacing the shorter half of (A, B) with the path to v yields a strictly longer simple path than dist(A, B), contradicting the maximality of the diameter.
+
+### Boundary Case (N = 1)
+When N = 1, there are 0 edges, A = B = 1, distA[1] = distB[1] = 0, and every query correctly outputs 0.`;
+            }
+          });
+        }
+      }
+
+      /* --- 7. Statement Clarity / Polish Info Check (Preset 3 & General) --- */
+      if (state.solverType === 'bracket_swaps') {
+        const mentionsZero = /already balanced|0 swaps|may be 0/i.test(stmt);
+        if (!mentionsZero) {
+          issues.push({
+            id: 'statement-zero-note',
+            severity: 'info',
+            category: 'Statement Clarity',
+            artifact: 'statement',
+            title: 'Explicitly Note Zero-Swap Case in Output Format',
+            evidence: 'For each test case, print a single integer: the minimum number of swaps needed.',
+            explanation: 'While Sample #1 demonstrates 0 swaps, explicitly stating "(0 if S is already balanced)" in the Output Format removes any minor ambiguity for beginners.',
+            suggestedFix: 'Append "(0 if S is already balanced)" to the Output Format line.',
+            applyFix: () => {
+              state.statement = state.statement.replace(
+                'the minimum number of swaps needed.',
+                'the minimum number of swaps needed (0 if S is already balanced).'
+              );
+            }
+          });
+        }
+      }
+
+      /* --- Compute Readiness Score (0-100) --- */
+      let score = 100;
+      issues.forEach(iss => {
+        if (iss.severity === 'critical') score -= 24;
+        else if (iss.severity === 'warning') score -= 11;
+        else if (iss.severity === 'info') score -= 6;
+      });
+      score = Math.max(8, Math.min(100, score));
+
+      let status = 'Ready to Publish';
+      if (issues.some(i => i.severity === 'critical') || score < 60) {
+        status = 'Critical Blockers';
+      } else if (score < 85) {
+        status = 'Needs Revision';
+      }
+
+      /* --- Compute Difficulty Calibration --- */
+      const calibration = computeDifficultyCalibration(maxN, maxQ, issues);
+
+      return {
+        score,
+        status,
+        issues,
+        sampleResults,
+        calibration
+      };
+    }
+
+    function computeDifficultyCalibration(maxN, maxQ, issues) {
+      let conceptDepth = 40;
+      let observationLeap = 40;
+      let implComplexity = 35;
+      let edgeCaseDensity = 35;
+      let estMid = 1300;
+      let rationale = '';
+
+      if (state.solverType === 'subarray_toll') {
+        conceptDepth = 34;
+        observationLeap = 28;
+        implComplexity = 30;
+        edgeCaseDensity = 54;
+        estMid = 1150;
+        rationale = 'Standard fixed-length sliding window (O(N)) with low algorithmic depth; primary difficulty comes from avoiding 32-bit integer overflow and handling K = 1 / K = N boundaries.';
+      } else if (state.solverType === 'tree_diameter') {
+        const brutePasses = maxN && maxQ && maxN * maxQ <= 2e7;
+        if (brutePasses) {
+          conceptDepth = 38;
+          observationLeap = 22;
+          implComplexity = 42;
+          edgeCaseDensity = 45;
+          estMid = 1250;
+          rationale = 'Because N, Q <= 2500 allows naive O(N * Q) BFS per query, contestants bypass the tree-diameter observation completely. Raise N, Q to 2 * 10^5 to restore the intended ~1700–1850 rating.';
+        } else {
+          conceptDepth = 68;
+          observationLeap = 74;
+          implComplexity = 56;
+          edgeCaseDensity = 62;
+          estMid = 1750;
+          rationale = 'With N, Q <= 2 * 10^5, contestants must recognize that every vertex’s farthest node is a diameter endpoint (two-BFS theorem) and implement linear-time tree traversals safely on path/star/N=1 edge cases.';
+        }
+      } else if (state.solverType === 'bracket_swaps') {
+        conceptDepth = 48;
+        observationLeap = 58;
+        implComplexity = 28;
+        edgeCaseDensity = 44;
+        estMid = 1350;
+        rationale = 'Requires mapping brackets to +/-1 prefix sums and observing that each optimal swap raises the negative prefix dip by +2 (ceil(deficit / 2)), paired with a clean O(N) implementation.';
+      }
+
+      const low = Math.round((estMid - 100) / 50) * 50;
+      const high = Math.round((estMid + 100) / 50) * 50;
+      const delta = state.proposedRating - estMid;
+      const mismatch = Math.abs(delta) > 200;
+
+      let divLabel = 'Div. 2 B';
+      if (estMid >= 2000) divLabel = 'Div. 1 C / Div. 2 E';
+      else if (estMid >= 1700) divLabel = 'Div. 2 D / Div. 1 B';
+      else if (estMid >= 1450) divLabel = 'Div. 2 C';
+      else if (estMid >= 1200) divLabel = 'Div. 2 B / C';
+      else divLabel = 'Div. 2 A / B';
+
+      return {
+        low,
+        high,
+        estMid,
+        delta,
+        mismatch,
+        divLabel,
+        rationale,
+        metrics: [
+          { label: 'Concept Depth', value: conceptDepth, color: 'bg-sky-400' },
+          { label: 'Observation Leap', value: observationLeap, color: 'bg-indigo-400' },
+          { label: 'Implementation Complexity', value: implComplexity, color: 'bg-violet-400' },
+          { label: 'Edge-Case Density', value: edgeCaseDensity, color: 'bg-amber-400' }
+        ]
+      };
+    }
+
+    /* ==================== RENDERING FUNCTIONS ==================== */
+    function renderPresetButtons() {
+      PRESETS.forEach((_, idx) => {
+        const btn = document.getElementById(`preset-btn-${idx}`);
+        if (!btn) return;
+        if (idx === currentPresetIndex) {
+          btn.className = 'preset-btn px-2.5 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer bg-sky-500/20 text-sky-300 border border-sky-500/40';
+        } else {
+          btn.className = 'preset-btn px-2.5 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer text-slate-400 hover:text-slate-200 hover:bg-slate-800/80 border border-transparent';
+        }
+      });
+    }
+
+    function renderMetadataInputs() {
+      document.getElementById('meta-title').value = state.title;
+      document.getElementById('meta-rating').value = state.proposedRating;
+      document.getElementById('meta-tl').value = state.timeLimit;
+      document.getElementById('meta-ml').value = state.memoryLimit;
+    }
+
+    function renderArtifactTabs() {
+      const container = document.getElementById('artifact-tabs');
+      const issueCounts = {};
+      if (lastAudit) {
+        lastAudit.issues.forEach(iss => {
+          if (!issueCounts[iss.artifact]) issueCounts[iss.artifact] = { total: 0, critical: 0 };
+          issueCounts[iss.artifact].total++;
+          if (iss.severity === 'critical') issueCounts[iss.artifact].critical++;
+        });
+      }
+
+      container.innerHTML = ARTIFACT_META.map(tab => {
+        const isActive = tab.id === activeTab;
+        const cnt = issueCounts[tab.id];
+        let badgeHtml = '';
+        if (cnt && cnt.total > 0) {
+          const badgeColor = cnt.critical > 0
+            ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+            : 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+          badgeHtml = `<span class="ml-1.5 px-1.5 py-0.2 text-[10px] font-mono rounded-full border ${badgeColor}">${cnt.total}</span>`;
+        } else {
+          badgeHtml = `<span class="ml-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400/80 inline-block"></span>`;
+        }
+        return `
+          <button onclick="switchTab('${tab.id}')" class="px-3 py-2 text-xs font-medium rounded-t-lg border-b-2 transition-colors flex items-center cursor-pointer ${
+            isActive
+              ? 'border-sky-400 text-sky-300 bg-surface'
+              : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
+          }">
+            <span class="font-mono text-[11px] opacity-60 mr-1">${tab.num}.</span>
+            ${tab.label}
+            ${badgeHtml}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderArtifactEditor() {
+      const body = document.getElementById('artifact-editor-body');
+
+      if (activeTab === 'statement') {
+        body.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-mono uppercase tracking-wider text-slate-400">Problem Statement & I/O Specification</label>
+            <span class="text-[11px] font-mono text-slate-500">${state.statement.length} chars</span>
+          </div>
+          <textarea id="editor-statement" rows="15" oninput="updateField('statement', this.value)" class="w-full bg-obsidian border border-slate-700/80 focus:border-sky-500 rounded-lg p-3.5 text-sm text-slate-200 leading-relaxed resize-y">${escapeHtml(state.statement)}</textarea>
+        `;
+      } else if (activeTab === 'constraints') {
+        body.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-mono uppercase tracking-wider text-slate-400">Formal Input Constraints</label>
+            <span class="text-[11px] font-mono text-sky-400/80">Parsed live by Sample Validator & Complexity Auditor</span>
+          </div>
+          <textarea id="editor-constraints" rows="10" oninput="updateField('constraints', this.value)" class="w-full bg-obsidian border border-slate-700/80 focus:border-sky-500 rounded-lg p-3.5 text-sm font-mono text-sky-200 leading-relaxed resize-y">${escapeHtml(state.constraints)}</textarea>
+          <p class="mt-2 text-xs text-slate-400">Tip: Include explicit bounds for <code class="font-mono text-slate-200">T</code>, <code class="font-mono text-slate-200">N</code>, <code class="font-mono text-slate-200">sum of N</code>, and element ranges so automated validators can check overflow and worst-case I/O.</p>
+        `;
+      } else if (activeTab === 'samples') {
+        const cards = state.samples.map((s, idx) => `
+          <div class="bg-obsidian border border-slate-800 rounded-lg p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-semibold text-sky-300">Sample #${idx + 1}</span>
+              ${state.samples.length > 1 ? `<button onclick="deleteSample(${idx})" class="text-[11px] font-mono text-rose-400 hover:text-rose-300 cursor-pointer">Remove</button>` : ''}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-mono text-slate-400 mb-1">Input</label>
+                <textarea rows="4" oninput="updateSample(${idx}, 'input', this.value)" class="w-full bg-surface border border-slate-700/80 focus:border-sky-500 rounded-md p-2.5 text-xs font-mono text-slate-100">${escapeHtml(s.input)}</textarea>
+              </div>
+              <div>
+                <label class="block text-[11px] font-mono text-slate-400 mb-1">Expected Output</label>
+                <textarea rows="4" oninput="updateSample(${idx}, 'output', this.value)" class="w-full bg-surface border border-slate-700/80 focus:border-sky-500 rounded-md p-2.5 text-xs font-mono text-emerald-300">${escapeHtml(s.output)}</textarea>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-mono text-slate-400 mb-1">Sample Explanation</label>
+              <textarea rows="3" oninput="updateSample(${idx}, 'explanation', this.value)" class="w-full bg-surface border border-slate-700/80 focus:border-sky-500 rounded-md p-2.5 text-xs text-slate-200 leading-relaxed">${escapeHtml(s.explanation)}</textarea>
+            </div>
+          </div>
+        `).join('');
+
+        body.innerHTML = `
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-mono uppercase tracking-wider text-slate-400">Sample Test Cases (${state.samples.length})</span>
+            <button onclick="addSample()" class="px-2.5 py-1 text-xs font-mono rounded-md bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 cursor-pointer">+ Add Sample</button>
+          </div>
+          <div class="space-y-3 max-h-[420px] overflow-y-auto pr-1">${cards}</div>
+        `;
+      } else if (activeTab === 'code') {
+        body.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-mono uppercase tracking-wider text-slate-400">Reference Solution (C++20)</label>
+            <span class="text-[11px] font-mono text-slate-500">${state.code.split('\n').length} lines</span>
+          </div>
+          <textarea id="editor-code" rows="16" spellcheck="false" oninput="updateField('code', this.value)" class="w-full bg-obsidian border border-slate-700/80 focus:border-sky-500 rounded-lg p-3.5 text-xs font-mono text-emerald-200 leading-relaxed resize-y">${escapeHtml(state.code)}</textarea>
+        `;
+      } else if (activeTab === 'editorial') {
+        body.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-mono uppercase tracking-wider text-slate-400">Editorial & Proof Sketch (Markdown)</label>
+            <span class="text-[11px] font-mono text-slate-500">${state.editorial.split(/\s+/).filter(Boolean).length} words</span>
+          </div>
+          <textarea id="editor-editorial" rows="15" oninput="updateField('editorial', this.value)" class="w-full bg-obsidian border border-slate-700/80 focus:border-sky-500 rounded-lg p-3.5 text-sm text-slate-200 leading-relaxed resize-y">${escapeHtml(state.editorial)}</textarea>
+        `;
+      } else if (activeTab === 'generator') {
+        body.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-mono uppercase tracking-wider text-slate-400">Test Generator (testlib.h / C++)</label>
+            <span class="text-[11px] font-mono text-slate-500">${state.generator.split('\n').length} lines</span>
+          </div>
+          <textarea id="editor-generator" rows="15" spellcheck="false" oninput="updateField('generator', this.value)" class="w-full bg-obsidian border border-slate-700/80 focus:border-sky-500 rounded-lg p-3.5 text-xs font-mono text-amber-200/90 leading-relaxed resize-y">${escapeHtml(state.generator)}</textarea>
+        `;
+      }
+    }
+
+    function renderSampleRunner() {
+      const container = document.getElementById('sample-runner-results');
+      if (isCustom()) { document.getElementById('sample-summary-pill').textContent='NOT EXECUTED'; document.getElementById('sample-summary-pill').className='text-xs text-amber-300'; container.innerHTML='<p class="text-sm text-amber-200">Custom C++ code is not executed. AI review is advisory; independently compile and test before publication.</p>'; return; }
+      const pill = document.getElementById('sample-summary-pill');
+
+      const allPassed = lastSampleResults.every(r => r.constraintOk && r.outputMatch && r.explanationOk);
+      const passedCount = lastSampleResults.filter(r => r.constraintOk && r.outputMatch && r.explanationOk).length;
+
+      pill.className = allPassed
+        ? 'px-2 py-0.5 text-[11px] font-mono rounded-md border bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+        : 'px-2 py-0.5 text-[11px] font-mono rounded-md border bg-rose-500/15 text-rose-300 border-rose-500/30';
+      pill.textContent = `${passedCount}/${lastSampleResults.length} CLEAN`;
+
+      container.innerHTML = lastSampleResults.map(r => {
+        const overallOk = r.constraintOk && r.outputMatch && r.explanationOk;
+        return `
+          <div class="bg-obsidian border ${overallOk ? 'border-slate-800' : 'border-rose-500/40'} rounded-lg p-3 text-xs space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-mono font-semibold text-slate-200">Sample #${r.index}</span>
+              <div class="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+                <span class="px-2 py-0.5 rounded border ${r.constraintOk ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border-rose-500/40'}">
+                  Constraints: ${r.constraintOk ? 'VALID' : 'FAIL'}
+                </span>
+                <span class="px-2 py-0.5 rounded border ${r.outputMatch ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border-rose-500/40'}">
+                  Ref Output: ${r.outputMatch ? 'MATCH' : 'MISMATCH'}
+                </span>
+                <span class="px-2 py-0.5 rounded border ${r.explanationOk ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border-rose-500/40'}">
+                  Explanation: ${r.explanationOk ? 'CONSISTENT' : 'CONTRADICTION'}
+                </span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-[11px]">
+              <div class="bg-surface/80 border border-slate-800 rounded p-2">
+                <div class="text-[10px] text-slate-400 uppercase mb-1">Expected Output</div>
+                <pre class="text-slate-200 whitespace-pre-wrap">${escapeHtml(r.expectedOutput || '(empty)')}</pre>
+              </div>
+              <div class="bg-surface/80 border border-slate-800 rounded p-2">
+                <div class="text-[10px] text-slate-400 uppercase mb-1">Simulated Reference Output</div>
+                <pre class="${r.outputMatch ? 'text-emerald-300' : 'text-rose-300'} whitespace-pre-wrap">${escapeHtml(r.refOutput || '(error)')}</pre>
+              </div>
+            </div>
+
+            ${!r.constraintOk ? `<div class="text-rose-300 bg-rose-500/10 border border-rose-500/25 rounded px-2.5 py-1.5">${escapeHtml(r.constraintNotes.join(' '))}</div>` : ''}
+            ${!r.explanationOk ? `<div class="text-rose-300 bg-rose-500/10 border border-rose-500/25 rounded px-2.5 py-1.5"><strong>Explanation Audit:</strong> ${escapeHtml(r.explanationNote)}</div>` : ''}
+            ${r.runtimeNotes.length ? `<div class="text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded px-2.5 py-1.5">${escapeHtml(r.runtimeNotes.join(' '))}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDashboard() {
+      const { score, status, issues, calibration } = lastAudit;
+
+      // 1. Readiness Gauge & Counts
+      const scoreEl = document.getElementById('readiness-score-value');
+      const ringEl = document.getElementById('score-ring-circle');
+      const badgeEl = document.getElementById('readiness-badge');
+      const summaryEl = document.getElementById('readiness-summary');
+
+      scoreEl.textContent = score;
+      const circumference = 263.89;
+      ringEl.style.strokeDashoffset = circumference - (score / 100) * circumference;
+
+      if (status === 'Ready to Publish') {
+        ringEl.style.stroke = '#34d399';
+        badgeEl.className = 'px-2.5 py-0.5 text-[11px] font-semibold rounded-full border bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+        summaryEl.textContent = 'All critical soundness, sample, and constraint checks pass. Ready for contest staging.';
+      } else if (status === 'Needs Revision') {
+        ringEl.style.stroke = '#fbbf24';
+        badgeEl.className = 'px-2.5 py-0.5 text-[11px] font-semibold rounded-full border bg-amber-500/15 text-amber-300 border-amber-500/40';
+        summaryEl.textContent = 'No fatal blockers, but warnings in test coverage or editorial completeness should be addressed.';
+      } else {
+        ringEl.style.stroke = '#fb7185';
+        badgeEl.className = 'px-2.5 py-0.5 text-[11px] font-semibold rounded-full border bg-rose-500/15 text-rose-300 border-rose-500/40';
+        summaryEl.textContent = 'Critical validity or fairness blockers detected. Do not publish before resolving highlighted issues.';
+      }
+      badgeEl.textContent = status;
+      if(isCustom()) summaryEl.textContent="Provisional score based on local checks and current AI findings, if available. Not execution-verified.";
+
+      const critCnt = issues.filter(i => i.severity === 'critical').length;
+      const warnCnt = issues.filter(i => i.severity === 'warning').length;
+      const infoCnt = issues.filter(i => i.severity === 'info').length;
+      document.getElementById('count-critical').textContent = critCnt;
+      document.getElementById('count-warning').textContent = warnCnt;
+      document.getElementById('count-info').textContent = infoCnt;
+
+      // 2. Calibrated Difficulty Card
+      document.getElementById('difficulty-div-badge').textContent = calibration.divLabel;
+      document.getElementById('diff-proposed').textContent = state.proposedRating;
+      document.getElementById('diff-estimated').textContent = `${calibration.low}–${calibration.high}`;
+
+      const mismatchBox = document.getElementById('diff-mismatch-alert');
+      const mismatchText = document.getElementById('diff-mismatch-text');
+      if (calibration.mismatch) {
+        mismatchBox.classList.remove('hidden');
+        const dir = calibration.delta > 0 ? 'overrated' : 'underrated';
+        mismatchText.textContent = `Calibration Alert: Proposed rating (${state.proposedRating}) is ${dir} by ~${Math.abs(calibration.delta)} pts compared to estimated band (${calibration.low}–${calibration.high}).`;
+      } else {
+        mismatchBox.classList.add('hidden');
+      }
+
+      document.getElementById('diff-metrics-bars').innerHTML = calibration.metrics.map(m => `
+        <div>
+          <div class="flex items-center justify-between text-[11px] mb-1">
+            <span class="text-slate-300">${m.label}</span>
+            <span class="font-mono text-slate-400">${m.value}/100</span>
+          </div>
+          <div class="w-full h-1.5 bg-obsidian rounded-full overflow-hidden border border-slate-800">
+            <div class="h-full ${m.color} rounded-full transition-all duration-500" style="width: ${m.value}%"></div>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('diff-rationale').textContent = calibration.rationale;
+
+      // 3. Severity Filter Bar
+      const sevFilters = [
+        { id: 'all', label: `All (${issues.length})` },
+        { id: 'critical', label: `Critical (${critCnt})` },
+        { id: 'warning', label: `Warning (${warnCnt})` },
+        { id: 'info', label: `Info (${infoCnt})` }
+      ];
+      document.getElementById('severity-filter-bar').innerHTML = sevFilters.map(f => {
+        const active = severityFilter === f.id;
+        return `
+          <button onclick="setSeverityFilter('${f.id}')" class="px-2.5 py-1 text-xs font-mono rounded-lg border transition-colors cursor-pointer ${
+            active
+              ? 'bg-sky-500/20 text-sky-300 border-sky-500/40 font-semibold'
+              : 'bg-obsidian text-slate-400 border-slate-800 hover:text-slate-200 hover:border-slate-700'
+          }">${f.label}</button>
+        `;
+      }).join('');
+
+      // 4. Issue Cards
+      const filtered = issues.filter(iss => {
+        const sevOk = severityFilter === 'all' || iss.severity === severityFilter;
+        const artOk = artifactFilter === 'all' || iss.artifact === artifactFilter;
+        return sevOk && artOk;
+      });
+
+      const issuesEl = document.getElementById('issues-container');
+      if (filtered.length === 0) {
+        issuesEl.innerHTML = `
+          <div class="bg-surface border border-slate-800 rounded-xl p-8 text-center">
+            <div class="w-11 h-11 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+            </div>
+            <h3 class="text-sm font-semibold text-slate-200">No Matching Issues</h3>
+            <p class="text-xs text-slate-400 mt-1">${issues.length === 0 ? 'Every check passed across all 6 problem artifacts!' : 'Try clearing your severity or artifact filters to inspect other items.'}</p>
+          </div>
+        `;
+      } else {
+        issuesEl.innerHTML = filtered.map(iss => {
+          const sevStyle = {
+            critical: 'bg-rose-500/15 text-rose-300 border-rose-500/40',
+            warning: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
+            info: 'bg-sky-500/15 text-sky-300 border-sky-500/40'
+          }[iss.severity];
+
+          const artObj = ARTIFACT_META.find(a => a.id === iss.artifact);
+          const artLabel = artObj ? `${artObj.num}. ${artObj.label}` : iss.artifact;
+
+          return `
+            <article class="bg-surface border border-slate-800 hover:border-slate-700 rounded-xl p-4 transition-colors space-y-3">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider rounded border ${sevStyle}">${iss.severity}</span>
+                  <span class="px-2 py-0.5 text-[10px] font-mono rounded bg-slate-800 text-slate-300 border border-slate-700">${escapeHtml(iss.category)}</span>
+                  <button onclick="switchTab('${iss.artifact}')" class="px-2 py-0.5 text-[10px] font-mono rounded bg-obsidian text-sky-300 border border-slate-700 hover:border-sky-500/50 cursor-pointer" title="Jump to artifact in editor">
+                    ${escapeHtml(artLabel)} ↗
+                  </button>
+                </div>
+              </div>
+
+              <h3 class="text-sm font-semibold text-slate-100">${escapeHtml(iss.title)}</h3>
+
+              <div class="bg-obsidian border-l-2 border-slate-600 rounded-r-md px-3 py-2">
+                <div class="text-[10px] font-mono uppercase text-slate-500 mb-1">Quoted Evidence</div>
+                <pre class="text-xs font-mono text-slate-300 whitespace-pre-wrap break-words">${escapeHtml(iss.evidence)}</pre>
+              </div>
+
+              <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(iss.explanation)}</p>
+
+              <div class="pt-2 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="text-xs text-slate-400">
+                  <span class="font-mono text-emerald-400 font-semibold">Suggested Fix:</span> ${escapeHtml(iss.suggestedFix)}
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button onclick="switchTab('${iss.artifact}')" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-obsidian hover:bg-slate-800 text-slate-300 border border-slate-700 transition-colors cursor-pointer">
+                    Inspect
+                  </button>
+                  ${iss.applyFix ? `
+                    <button onclick="applyIssueFix('${iss.id}')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 transition-colors flex items-center gap-1.5 cursor-pointer">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                      </svg>
+                      Apply Fix
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      // 5. Resolved Log
+      const resolvedWrap = document.getElementById('resolved-log-wrapper');
+      const resolvedList = document.getElementById('resolved-log-list');
+      const resolvedCnt = document.getElementById('resolved-count-badge');
+      if (resolvedHistory.length > 0) {
+        resolvedWrap.classList.remove('hidden');
+        resolvedCnt.textContent = `${resolvedHistory.length} fixed`;
+        resolvedList.innerHTML = resolvedHistory.map(item => `
+          <li class="flex items-center justify-between gap-2 bg-obsidian/70 border border-slate-800 rounded-md px-2.5 py-1.5">
+            <span class="line-through text-slate-400">${escapeHtml(item.title)}</span>
+            <span class="font-mono text-[10px] text-emerald-400 shrink-0">PATCHED · ${item.artifact}</span>
+          </li>
+        `).join('');
+      } else {
+        resolvedWrap.classList.add('hidden');
+      }
+    }
+
+    function refreshAll() {
+      lastAudit = computeAudit();
+      renderPresetButtons();
+      renderMetadataInputs();
+      renderArtifactTabs();
+      renderArtifactEditor();
+      renderSampleRunner();
+      renderDashboard();
+    }
+
+    /* ==================== USER INTERACTIONS ==================== */
+    function loadPreset(index) {
+      currentPresetIndex = index;
+      state = deepClone(PRESETS[index]);
+      resolvedHistory = [];
+      severityFilter = 'all';
+      artifactFilter = 'all';
+      document.getElementById('artifact-filter-select').value = 'all';
+      refreshAll();
+      showToast(`Loaded Preset ${index + 1}: ${state.title}`, 'info');
+    }
+
+    function resetCurrentPreset() {
+      state = deepClone(currentPresetIndex === -1 ? customOriginal : PRESETS[currentPresetIndex]);
+      aiReview = null;
+      resolvedHistory = [];
+      refreshAll();
+      showToast(`Reset "${state.title}" to original preset state.`, 'warning');
+    }
+
+    function switchTab(tabId) {
+      activeTab = tabId;
+      renderArtifactTabs();
+      renderArtifactEditor();
+    }
+
+    function updateMeta(field, value) {
+      state[field] = value;
+      lastAudit = computeAudit();
+      renderArtifactTabs();
+      renderDashboard();
+    }
+
+    function updateField(field, value) {
+      state[field] = value;
+      lastAudit = computeAudit();
+      renderArtifactTabs();
+      renderSampleRunner();
+      renderDashboard();
+    }
+
+    function updateSample(idx, field, value) {
+      state.samples[idx][field] = value;
+      lastAudit = computeAudit();
+      renderArtifactTabs();
+      renderSampleRunner();
+      renderDashboard();
+    }
+
+    function addSample() {
+      state.samples.push({
+        input: '',
+        output: '',
+        explanation: ''
+      });
+      refreshAll();
+      showToast('Added new blank sample test case.', 'info');
+    }
+
+    function deleteSample(idx) {
+      state.samples.splice(idx, 1);
+      refreshAll();
+      showToast(`Removed Sample #${idx + 1}.`, 'warning');
+    }
+
+    function runSampleChecks(notify = false) {
+      lastAudit = computeAudit();
+      renderSampleRunner();
+      renderArtifactTabs();
+      renderDashboard();
+      if (notify && isCustom()) { showToast("Custom sample execution is not connected.","warning"); return; }
+      if (notify) {
+        const ok = lastSampleResults.every(r => r.constraintOk && r.outputMatch && r.explanationOk);
+        showToast(
+          ok ? 'All samples passed constraint, output, and explanation checks!' : 'Sample runner detected mismatches or violations.',
+          ok ? 'success' : 'error'
+        );
+      }
+    }
+
+    function setSeverityFilter(sev) {
+      severityFilter = sev;
+      renderDashboard();
+    }
+
+    function setArtifactFilter(art) {
+      artifactFilter = art;
+      renderDashboard();
+    }
+
+    function applyIssueFix(issueId) {
+      const target = lastAudit.issues.find(i => i.id === issueId);
+      if (!target || !target.applyFix) return;
+
+      try { target.applyFix(); } catch(e) { showToast(e.message, "warning"); return; }
+      const artObj = ARTIFACT_META.find(a => a.id === target.artifact);
+      resolvedHistory.unshift({
+        title: target.title,
+        artifact: artObj ? artObj.label : target.artifact
+      });
+
+      // Switch left pane to the patched artifact so user immediately sees the diff
+      activeTab = target.artifact;
+      refreshAll();
+      showToast(`Applied fix to ${artObj ? artObj.label : target.artifact}. Score updated to ${lastAudit.score}/100!`, 'success');
+    }
+
+    /* ==================== ANIMATED MULTI-STAGE AUDIT ==================== */
+    function runAnimatedAudit() {
+      if (isCustom()) { refreshAll(); showToast("Local completeness checks complete. Use AI Audit for semantic review.", "info"); return; }
+      if (isAuditing) return;
+      isAuditing = true;
+
+      const btn = document.getElementById('run-audit-btn');
+      const label = document.getElementById('audit-btn-label');
+      const bar = document.getElementById('audit-pipeline-bar');
+      const stagesEl = document.getElementById('pipeline-stages');
+
+      btn.disabled = true;
+      btn.classList.add('opacity-75');
+      label.textContent = 'Auditing...';
+      bar.classList.remove('hidden');
+
+      let step = 0;
+      const renderStages = (activeIdx) => {
+        stagesEl.innerHTML = ARTIFACT_META.map((a, i) => {
+          if (i < activeIdx) {
+            return `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✓ ${a.num}. ${a.label}</span>`;
+          } else if (i === activeIdx) {
+            return `<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400 audit-active-stage">● ${a.num}. ${a.label}</span>`;
+          } else {
+            return `<span class="px-2 py-0.5 rounded bg-slate-900 text-slate-500 border border-slate-800">${a.num}. ${a.label}</span>`;
+          }
+        }).join('');
+      };
+
+      renderStages(0);
+      const timer = setInterval(() => {
+        step++;
+        if (step < ARTIFACT_META.length) {
+          renderStages(step);
+        } else {
+          clearInterval(timer);
+          renderStages(ARTIFACT_META.length);
+          lastAudit = computeAudit();
+          renderArtifactTabs();
+          renderSampleRunner();
+          renderDashboard();
+
+          setTimeout(() => {
+            bar.classList.add('hidden');
+            btn.disabled = false;
+            btn.classList.remove('opacity-75');
+            label.textContent = 'Run Full Audit';
+            isAuditing = false;
+            showToast(`Full 6-artifact audit complete — Readiness: ${lastAudit.score}/100 (${lastAudit.status}).`, lastAudit.score >= 85 ? 'success' : 'info');
+          }, 260);
+        }
+      }, 130);
+    }
+
+    /* ==================== EXPORT MARKDOWN REPORT ==================== */
+    function exportMarkdownReport() {
+      const { score, status, issues, calibration, sampleResults } = lastAudit;
+      const now = new Date().toISOString().split('T')[0];
+
+      const md = [
+        `# HOLOCRON 2026 · Track 3 — Pre-Publication Audit Report`,
+        ``,
+        `- **Problem:** ${state.title}`,
+        `- **Date:** ${now}`,
+        `- **Limits:** ${state.timeLimit} / ${state.memoryLimit}`,
+        `- **Readiness Score:** **${score} / 100** (${status})`,
+        `- **Verification scope:** ${isCustom()?"Local completeness checks and optional AI review; no compiler execution":"Preset-specific simulation; no actual C++ execution"}`,
+        ``,
+        `## Difficulty Calibration`,
+        `- **Proposed Rating:** ${state.proposedRating}`,
+        `- **Estimated Band:** ${calibration.low}–${calibration.high} (${calibration.divLabel})`,
+        calibration.mismatch ? `- **Mismatch Alert:** Off by ~${Math.abs(calibration.delta)} points` : `- **Alignment:** Within acceptable calibration band`,
+        `- **Rationale:** ${calibration.rationale}`,
+        ``,
+        `### Calibration Axes`,
+        ...calibration.metrics.map(m => `- ${m.label}: ${m.value}/100`),
+        ``,
+        `## Sample Runner & Constraint Validation`,
+        ...sampleResults.map(r => `- **Sample #${r.index}:** Constraints=${r.constraintOk ? 'PASS' : 'FAIL'}, Ref Output=${r.outputMatch ? 'MATCH' : 'MISMATCH'}, Explanation=${r.explanationOk ? 'CONSISTENT' : 'CONTRADICTION'}`),
+        ``,
+        `## Open Audit Findings (${issues.length})`,
+        ...(issues.length === 0
+          ? ['_No open issues. All 6 artifacts passed pre-publication QA._']
+          : issues.map((iss, i) => [
+              `### ${i + 1}. [${iss.severity.toUpperCase()}] ${iss.title}`,
+              `- **Artifact:** ${iss.artifact} | **Category:** ${iss.category}`,
+              `- **Evidence:** \`${iss.evidence.replace(/\n/g, ' | ')}\``,
+              `- **Impact:** ${iss.explanation}`,
+              `- **Suggested Fix:** ${iss.suggestedFix}`,
+              ``
+            ].join('\n'))),
+        ...(resolvedHistory.length > 0 ? [
+          `## Patched During Session (${resolvedHistory.length})`,
+          ...resolvedHistory.map(r => `- ~~${r.title}~~ (${r.artifact})`)
+        ] : [])
+      ].join('\n');
+
+      // 1. Copy to clipboard using execCommand fallback (iframe-safe)
+      try {
+        const tmp = document.createElement('textarea');
+        tmp.value = md;
+        tmp.style.position = 'fixed';
+        tmp.style.opacity = '0';
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        document.body.removeChild(tmp);
+      } catch (_) {}
+
+      // 2. Trigger .md file download
+      try {
+        const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${state.id}-audit-report.md`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } catch (_) {}
+
+      showToast(`Exported ${state.id}-audit-report.md & copied Markdown to clipboard!`, 'success');
+    }
+
+    // Custom workspace: local completeness checks and optional independent AI review.
+    let customOriginal = null, aiReview = null, aiBusy = false;
+    const isCustom = () => state && state.solverType === 'custom';
+    const currentSignature = () => JSON.stringify(state);
+    function createCustom(data = {}) {
+      currentPresetIndex = -1;
+      state = {id:'custom-problem',solverType:'custom',title:'Untitled Problem',proposedRating:1200,timeLimit:'1.0 s',memoryLimit:'256 MB',statement:'',constraints:'',samples:[{input:'',output:'',explanation:''}],code:'',editorial:'',generator:'',...data,id:'custom-problem',solverType:'custom'};
+      customOriginal=deepClone(state); aiReview=null; resolvedHistory=[]; severityFilter='all'; artifactFilter='all'; activeTab='statement';
+      document.getElementById('artifact-filter-select').value='all'; refreshAll();
+    }
+    function computeAudit() {
+      if (!isCustom()) return computePresetAudit();
+      const issues=[];
+      const add=(artifact,title,evidence,explanation,suggestedFix,severity='warning')=>issues.push({id:'local-'+issues.length,artifact,title,evidence,explanation,suggestedFix,severity,category:'Local checks',applyFix:null});
+      for(const field of ['statement','constraints','code','editorial','generator']) if(!state[field].trim()) add(field,'Missing '+field,'Empty field','The problem bundle is incomplete.','Fill this field.','critical');
+      if(!state.samples.length) add('samples','No sample cases','0 samples','Contestants need examples.','Add sample input and output.','critical');
+      state.samples.forEach((s,i)=>{if(!s.input.trim()||!s.output.trim()) add('samples','Incomplete sample '+(i+1),'Missing input/output','Sample cannot be checked.','Fill input and output.','critical'); if(!s.explanation.trim())add('samples','Missing explanation '+(i+1),'Empty explanation','The expected answer is not justified.','Explain the output.');});
+      if(state.statement.trim()&&!/input\s*(format|:)/i.test(state.statement)) add('statement','Input format not clearly marked','No explicit input format heading found','Readers may not know how to parse input.','Specify the input format.');
+      if(state.statement.trim()&&!/output\s*(format|:)/i.test(state.statement)) add('statement','Output format not clearly marked','No explicit output format heading found','Output expectations should be explicit.','Specify output format.');
+      if(state.editorial.trim()&&!/O\s*\(/.test(state.editorial)) add('editorial','Missing complexity notation','No O(...) notation found','Time and memory costs should be documented.','Add complexity analysis.');
+      if(state.editorial.trim()&&!/proof|correctness|invariant/i.test(state.editorial)) add('editorial','Correctness proof not clearly marked','No proof heading or invariant found','The algorithm needs justification.','Add a correctness argument.');
+      const valid=aiReview && aiReview.signature===currentSignature();
+      if(valid) for(const [i,x] of (aiReview.data.issues||[]).entries()){
+        if(!x||!ARTIFACT_META.some(a=>a.id===x.artifact)||!['critical','warning','info'].includes(x.severity))continue;
+        const str=k=>String(x[k]??'');
+        issues.push({id:'ai-'+i,artifact:x.artifact,severity:x.severity,title:str('title'),category:'AI review / '+str('category'),evidence:str('evidence'),explanation:str('explanation'),suggestedFix:str('suggestedFix'),applyFix:typeof x.replacement==='string'&&x.replacement.trim()&&x.artifact!=='samples'?()=>{if(!confirm('Replace the entire '+x.artifact+' with the AI suggestion? Review the change and re-audit.'))throw new Error('Cancelled');state[x.artifact]=x.replacement; aiReview=null;}:null});
+      }
+      if(!valid) add('code','Independent AI review pending','No current AI review','Local checks only inspect completeness; correctness and complexity are not established.','Run AI Audit after configuring the server.');
+      add('samples','Execution not verified','No compiler connected','Samples and code have not been independently executed.','Compile and verify against independently derived outputs before publication.','warning');
+      const d=valid?aiReview.data.difficulty:null;
+      const num=(v,lo,hi)=>Number.isFinite(Number(v))?Math.max(lo,Math.min(hi,Math.round(Number(v)))):null;
+      const low=d?num(d.low,800,3500):null, high=d?num(d.high,800,3500):null;
+      const ratingOK=low!==null&&high!==null&&low<=high;
+      const mid=ratingOK?Math.round((low+high)/2):0;
+      const calibration={low:ratingOK?low:'?',high:ratingOK?high:'?',divLabel:ratingOK?'AI estimate':'Not calibrated',delta:ratingOK?state.proposedRating-mid:0,mismatch:ratingOK&&Math.abs(state.proposedRating-mid)>200,rationale:ratingOK?String(d.rationale||'AI estimate; requires human validation.'):'No independent difficulty estimate yet.',metrics:['Concept Depth','Observation Leap','Implementation Complexity','Edge-Case Density'].map((label,i)=>({label,value:ratingOK?(num(d.metrics?.[i],0,100)??0):0,color:'bg-sky-400'}))};
+      lastSampleResults=[];
+      return {score:Math.max(0,100-issues.reduce((a,x)=>a+({critical:24,warning:11,info:6}[x.severity]),0)),status:issues.some(x=>x.severity==='critical')?'Critical Blockers':'Needs Revision',issues,calibration,sampleResults:[]};
+    }
+    async function apiCall(route,payload){
+      if(location.protocol==='file:')throw Error('Start node server.js and open http://127.0.0.1:8765 for AI features.');
+      const r=await fetch('/api/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}); const data=await r.json(); if(!r.ok)throw Error(data.error||'API error'); return data;
+    }
+    function setBusy(value){aiBusy=value; for(const id of ['generate-ai','audit-ai','generate-local','new-custom'])document.getElementById(id).disabled=value;}
+    async function generateAI(){
+      if(aiBusy)return; const topic=document.getElementById('custom-topic').value.trim(); if(!topic)return showToast('Enter a topic first.','warning');
+      if(!confirm('Send this topic and difficulty to the configured AI provider?'))return;
+      const before=currentSignature(); setBusy(true); showToast('Requesting a new problem from AI…');
+      try{const d=await apiCall('generate',{topic,difficulty:document.getElementById('custom-difficulty').value}); for(const k of ['title','timeLimit','memoryLimit','statement','constraints','code','editorial','generator'])if(typeof d[k]!=='string'||!d[k].trim())throw Error('Incomplete AI response: '+k); if(!Array.isArray(d.samples)||!d.samples.length||d.samples.some(s=>!s||['input','output','explanation'].some(k=>typeof s[k]!=='string')))throw Error('Invalid samples'); if(before!==currentSignature())throw Error('Workspace changed; result not applied.'); createCustom({...d,proposedRating:Math.max(800,Math.min(3500,Number(d.proposedRating)||1200))}); showToast('Draft generated. Review and audit before publication.','success');}catch(e){showToast(e.message,'error');}finally{setBusy(false);}
+    }
+    async function auditAI(){
+      if(aiBusy)return; if(!confirm('Send the full unpublished problem, reference code and test information to the configured AI provider? Only proceed if permitted.'))return;
+      const before=currentSignature(); setBusy(true); showToast('Requesting AI review…');
+      try{const d=await apiCall('audit',state); if(!Array.isArray(d.issues)||!d.difficulty)throw Error('Invalid audit response'); if(before!==currentSignature())throw Error('Workspace changed; review discarded.'); if(!isCustom()){const copy=deepClone(state);createCustom(copy);} aiReview={signature:currentSignature(),data:d}; refreshAll();showToast('AI review completed. Compiler verification is still pending.','success');}catch(e){showToast(e.message,'error');}finally{setBusy(false);}
+    }
+    function binaryDraft(difficulty) {
+      const easy=difficulty==='Easy', hard=difficulty==='Hard', target=easy?'first':hard?'last':'count';
+      const title=easy?'First Signal':hard?'Last Signal':'Signal Frequency';
+      const task=easy?'Print the first 1-based position of X, or -1 if absent.':hard?'Print the last 1-based position of X, or -1 if absent.':'Print the number of occurrences of X.';
+      const solve=easy?'auto it=lower_bound(a.begin(),a.end(),x); cout << (it!=a.end() && *it==x ? it-a.begin()+1 : -1);':hard?'auto it=upper_bound(a.begin(),a.end(),x); cout << (it!=a.begin() && *(it-1)==x ? it-a.begin() : -1);':'cout << upper_bound(a.begin(),a.end(),x)-lower_bound(a.begin(),a.end(),x);';
+      const inputs=[{a:[1,2,2,2,5],x:2},{a:[4],x:3},{a:[7,7,7],x:7}];
+      const samples=inputs.map(({a,x})=>{const matches=a.map((v,i)=>v===x?i+1:0).filter(Boolean);const out=target==='first'?(matches[0]??-1):target==='last'?(matches.at(-1)??-1):matches.length;return {input:`${a.length} ${x}\n${a.join(' ')}`,output:String(out),explanation:`X = ${x} occurs at 1-based positions ${matches.length?matches.join(', '):'none'}. The requested answer is ${out}.`};});
+      return {title,proposedRating:easy?800:1000,timeLimit:'1.0 s',memoryLimit:'256 MB',statement:`You are given a nondecreasing array of N integers and an integer X. ${task}\n\nInput Format:\nThe first line contains N and X. The second line contains N sorted integers.\n\nOutput Format:\n${task}`,constraints:'1 <= N <= 200000\n-10^9 <= X, A[i] <= 10^9\nA[i] <= A[i+1] for all valid i.',samples,code:`#include <bits/stdc++.h>\nusing namespace std;\nint main(){ios::sync_with_stdio(false);cin.tie(nullptr);int n,x;cin>>n>>x;vector<int>a(n);for(int &v:a)cin>>v;${solve}cout<<"\\n";}`,editorial:`### Approach\nUse binary search in the sorted array. lower_bound finds the first element >= X; upper_bound finds the first element > X. ${easy?'Check the lower bound equals X and report its 1-based index.':hard?'Check the element just before the upper bound equals X and report its 1-based index.':'Their index difference is exactly the number of elements equal to X.'}\n### Correctness proof\nSorted order implies all equal elements occupy a contiguous interval between these two bounds. If the interval is empty, X is absent. The selected boundary or interval length is therefore correct.\n### Complexity\nO(N) input, O(log N) search, O(N) storage.\n### Edge cases\nN=1, absent X, all elements equal, X below/above all elements.`,generator:`# Python 3 test generator; one valid case per run\nimport random, sys\nr = random.Random(int(sys.argv[1]) if len(sys.argv)>1 else 1)\nmode = sys.argv[2] if len(sys.argv)>2 else 'random'\nif mode == 'single': a,x=[0],1\nelif mode == 'equal': a,x=[5]*200000,5\nelif mode == 'absent': a,x=[-1000000000,1000000000],0\nelse: a=sorted(r.randint(-100,100) for _ in range(200000)); x=r.randint(-101,101)\nprint(len(a),x)\nprint(*a)`};
+    }
+
+    function generateLocal(){
+      const topic=document.getElementById('custom-topic').value.trim().toLowerCase(); const difficulty=document.getElementById('custom-difficulty').value;
+      if(/binary search|binary|sorted|frequency/.test(topic)){createCustom(binaryDraft(difficulty));showToast('Binary-search draft generated locally. Difficulty chooses a variant, not a calibrated rating.','success');return;}
+      const map=[[/array|sliding|subarray/,0],[/tree|graph|bfs/,1],[/bracket|stack|parenthes/,2]];
+      const entry=map.find(([rx])=>rx.test(topic));
+      if(!entry)return showToast('Offline topics: binary search, arrays/sliding window, trees/BFS, brackets/stacks. Use Generate with AI for other topics.','warning');
+      const d=deepClone(PRESETS[entry[1]]); d.title+=' (template draft)';
+      // This is a template copy, not a newly authored question; preserve the seeded errors for review.
+      createCustom(d);showToast('Offline template loaded; requested difficulty is not applied. Edit and audit the draft.','info');
+    }
+
+    /* ==================== INITIALIZATION ==================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadPreset(0);
+    });
+  </script>
+</body>
+</html>
